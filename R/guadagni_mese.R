@@ -46,8 +46,8 @@ media_ultimi_3_mesi <- function(con, includi_ignorati = FALSE) {
 #' Calcola i guadagni del mese con metadato di stima
 #'
 #' Restituisce il movimento positivo più grande del mese corrente (lo stipendio).
-#' Se non è ancora presente alcun guadagno (stipendio non ancora registrato),
-#' ripieg sulla media dei massimi degli ultimi 3 mesi completi e segnala la stima.
+#' Se nel mese non c'è ancora alcun movimento con "UNIONE PROVINCIALE" nella
+#' descrizione (stipendio non ancora arrivato), ripiega sulla media dei massimi degli ultimi 3 mesi completi e segnala la stima.
 #'
 #' @param con Connessione al database.
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
@@ -85,7 +85,20 @@ guadagni_info <- function(
       pull(tot)
   }
 
-  stimato <- is.na(tot) || tot == 0
+  # Lo stipendio è arrivato solo se esiste un movimento dell'Unione Provinciale
+  stipendio_arrivato <- tbl(con, "movimenti") |>
+    filter(
+      data_valuta >= !!da,
+      data_valuta < !!a,
+      includi_ignorati | !ignora
+    ) |>
+    select(movimento) |>
+    collect() |>
+    filter(str_detect(movimento, "UNIONE PROVINCIALE")) |>
+    nrow() >
+    0
+
+  stimato <- !stipendio_arrivato
 
   if (stimato) {
     tot <- media_ultimi_3_mesi(con, includi_ignorati)
