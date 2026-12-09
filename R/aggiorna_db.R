@@ -90,8 +90,49 @@ eb_parse_transactions <- function(
     list_rbind()
 }
 
+#' IBAN del conto in comune. Solo le uscite verso questo conto (`creditor_iban`
+#' uguale) vengono assegnate in automatico; le entrate si assegnano a mano.
+IBAN_CONTO_COMUNE <- "IT80K0367401600007383335511"
+BUDGET_CONTO_COMUNE <- "Conto in comune"
+
+#' Regole di assegnazione automatica ai budget, valide per le sole uscite.
+#' `importo` e' l'importo in valore assoluto richiesto (NA = qualsiasi).
+REGOLE_BUDGET_AUTO <- data.frame(
+  iban = c(
+    IBAN_CONTO_COMUNE,
+    "IT77D0538701801000004752284", # mutuo (conto della fidanzata)
+    "IT46T0343901600000001015007" # Gimme5
+  ),
+  importo = c(NA, 291, NA),
+  budget = c(BUDGET_CONTO_COMUNE, "Mutuo", "Gimme5")
+)
+
+#' Espressione SQL che vale l'id del budget indicato dalla prima regola che
+#' corrisponde (uscita, IBAN del beneficiario e, se presente, importo) e NULL
+#' per tutti gli altri movimenti.
+sql_budget_automatico <- function(regole = REGOLE_BUDGET_AUTO) {
+  quota <- function(x) paste0("'", gsub("'", "''", x), "'")
+  casi <- vapply(
+    seq_len(nrow(regole)),
+    function(i) {
+      r <- regole[i, ]
+      sprintf(
+        "WHEN credit_debit_indicator = 'DBIT' AND creditor_iban = %s%s
+         THEN (SELECT id FROM budgets WHERE nome = %s LIMIT 1)",
+        quota(r$iban),
+        if (is.na(r$importo)) "" else sprintf(" AND amount = %s", r$importo),
+        quota(r$budget)
+      )
+    },
+    character(1)
+  )
+  paste("CASE", paste(casi, collapse = "\n"), "END")
+}
+
 #' Inserisce i nuovi movimenti e aggiorna quelli gia' presenti (per esempio
-#' quando cambia lo stato). Non tocca mai `ignora` e `budget_id`, che sono
+#' quando cambia lo stato). Le uscite nuove verso il conto in comune
+#' ricevono il budget "Conto in comune" (vedi [sql_budget_automatico()]); sui
+#' movimenti gia' presenti non si tocca mai `ignora` e `budget_id`, che sono
 #' annotazioni dell'utente.
 #' @return numero di movimenti nuovi
 salva_movimenti <- function(con, df) {
@@ -115,13 +156,14 @@ salva_movimenti <- function(con, df) {
   res <- dbGetQuery(
     con,
     sprintf(
-      "INSERT INTO movimenti (%s)
-       SELECT %s FROM tmp_movimenti
+      "INSERT INTO movimenti (%s, budget_id)
+       SELECT %s, %s FROM tmp_movimenti
        ON CONFLICT (account_uid, dedup_key) DO UPDATE SET %s, updated_at = now()
        WHERE movimenti.raw IS DISTINCT FROM EXCLUDED.raw
        RETURNING (xmax = 0) AS inserito",
       paste(colonne, collapse = ", "),
       paste(select_list, collapse = ", "),
+      sql_budget_automatico(),
       paste0(aggiornabili, " = EXCLUDED.", aggiornabili, collapse = ", ")
     )
   )
