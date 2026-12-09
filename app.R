@@ -117,23 +117,6 @@ modal_viaggio_dlg <- function() {
     size = "m",
     easyClose = TRUE,
     textInput("viaggio_nome", "Nome"),
-    numericInput(
-      "viaggio_perc",
-      "% del saldo del conto",
-      value = 33.33,
-      min = 0,
-      max = 100,
-      step = 0.01
-    ),
-    selectInput(
-      "viaggio_stato",
-      "Stato",
-      choices = c(
-        "Pianificazione (budget legato al saldo attuale)" = "pianificazione",
-        "Partenza (budget congelato)" = "partenza",
-        "Terminato (non assegnabile ai movimenti)" = "terminato"
-      )
-    ),
     footer = tagList(
       modalButton("Annulla"),
       actionButton("btn_salva_viaggio", "Salva", class = "btn-primary")
@@ -182,17 +165,16 @@ dashboard_ui <- tagList(
     uiOutput("box_regali")
   ),
   layout_columns(
-    col_widths = breakpoints(sm = 12, lg = c(6, 6)),
-    card(
+    col_widths = breakpoints(sm = 12, lg = c(8, 4)),
+    navset_card_tab(
       full_screen = TRUE,
-      card_header("Andamento saldo"),
-      plotOutput("grafico", height = "400px")
+      nav_panel("Andamento saldo", plotOutput("grafico", height = "400px")),
+      nav_panel(
+        "Entrate meno uscite per mese",
+        plotOutput("grafico_mensile", height = "400px")
+      )
     ),
-    card(
-      full_screen = TRUE,
-      card_header("Entrate meno uscite per mese"),
-      plotOutput("grafico_mensile", height = "400px")
-    )
+    achievement_ui
   )
 )
 
@@ -247,26 +229,12 @@ viaggi_ui <- card(
       "Il budget \u00e8 una percentuale del saldo attuale: in pianificazione si aggiorna col saldo, alla partenza viene congelato. A viaggio terminato non \u00e8 pi\u00f9 assegnabile ai movimenti. Non riduce la disponibilit\u00e0 del mese.",
       placement = "right"
     ),
-    span(
-      class = "ms-auto d-flex gap-2",
-      actionButton(
-        "btn_add_viaggio",
-        "Aggiungi",
-        icon = icon("plus"),
-        class = "btn-sm btn-primary"
-      ),
-      actionButton(
-        "btn_edit_viaggio",
-        "Modifica",
-        icon = icon("pencil"),
-        class = "btn-sm btn-secondary"
-      ),
-      actionButton(
-        "btn_del_viaggio",
-        "Elimina",
-        icon = icon("trash"),
-        class = "btn-sm btn-danger"
-      )
+    toolbar(
+      class = "ms-auto",
+      toolbar_input_button("btn_impostazioni_viaggi", "Impostazioni", icon = icon("gear")),
+      toolbar_input_button("btn_add_viaggio", "Aggiungi viaggio", icon = icon("plus")),
+      toolbar_input_button("btn_edit_viaggio", "Modifica viaggio", icon = icon("pencil")),
+      toolbar_input_button("btn_del_viaggio", "Elimina viaggio", icon = icon("trash"))
     )
   ),
   uiOutput("viaggi_nav")
@@ -281,20 +249,10 @@ viaggio_dettaglio_ui <- card(
       "Le spese manuali sono costi non presenti tra i movimenti del conto (es. un volo pagato dal conto in comune con soldi inviati da te) e si sommano alla spesa del viaggio.",
       placement = "right"
     ),
-    span(
-      class = "ms-auto d-flex gap-2",
-      actionButton(
-        "btn_add_spesa_viaggio",
-        "Aggiungi spesa manuale",
-        icon = icon("plus"),
-        class = "btn-sm btn-primary"
-      ),
-      actionButton(
-        "btn_del_spesa_viaggio",
-        "Elimina",
-        icon = icon("trash"),
-        class = "btn-sm btn-danger"
-      )
+    toolbar(
+      class = "ms-auto",
+      toolbar_input_button("btn_add_spesa_viaggio", "Aggiungi spesa manuale", icon = icon("plus")),
+      toolbar_input_button("btn_del_spesa_viaggio", "Elimina spesa manuale", icon = icon("trash"))
     )
   ),
   uiOutput("dettaglio_viaggio")
@@ -330,7 +288,6 @@ ui <- page_navbar(
   nav_panel("Budget", budget_ui),
   nav_panel("Viaggi", viaggi_tab_ui),
   nav_panel("Movimenti", movimenti_ui),
-  nav_panel("Achievement", achievement_ui),
   nav_spacer(),
   nav_item(uiOutput("info_aggiornamento"))
 )
@@ -888,7 +845,7 @@ server <- function(input, output, session) {
   viaggio_focus <- reactiveVal(NULL) # viaggio da selezionare al prossimo redraw
 
   observe({
-    viaggi_elenco(select(viaggi_rv(), id, nome))
+    viaggi_elenco(select(viaggi_rv(), id, nome, stato))
   })
 
   output$viaggi_nav <- renderUI({
@@ -904,7 +861,31 @@ server <- function(input, output, session) {
     } else {
       as.character(el$id[1])
     }
-    panels <- map2(el$id, el$nome, \(i, n) nav_panel(n, "", value = as.character(i)))
+    icone <- c(
+      pianificazione = "calendar3",
+      partenza = "airplane",
+      terminato = "check-circle"
+    )
+    etichette <- c(
+      pianificazione = "Pianificazione",
+      partenza = "Partenza",
+      terminato = "Terminato"
+    )
+    panels <- pmap(el, \(id, nome, stato) {
+      nav_panel(
+        span(
+          class = "d-flex align-items-center gap-2",
+          nome,
+          span(
+            class = "ms-auto",
+            title = etichette[[stato]],
+            bs_icon(icone[[stato]])
+          )
+        ),
+        "",
+        value = as.character(id)
+      )
+    })
     do.call(
       navset_pill_list,
       c(
@@ -914,12 +895,37 @@ server <- function(input, output, session) {
     )
   })
 
+  observeEvent(input$btn_impostazioni_viaggi, {
+    showModal(modalDialog(
+      title = "Impostazioni viaggi",
+      size = "m",
+      easyClose = TRUE,
+      numericInput(
+        "viaggi_perc_default",
+        "Budget dei viaggi: % del saldo attuale del conto (valida per tutti i viaggi in pianificazione)",
+        value = perc_viaggi(con),
+        min = 0,
+        max = 100,
+        step = 0.01
+      ),
+      footer = tagList(
+        modalButton("Annulla"),
+        actionButton("btn_salva_impostazioni_viaggi", "Salva", class = "btn-primary")
+      )
+    ))
+  })
+
+  observeEvent(input$btn_salva_impostazioni_viaggi, {
+    req(!is.na(input$viaggi_perc_default))
+    imposta_perc_viaggi(con, min(100, max(0, input$viaggi_perc_default)))
+    removeModal()
+    refresh(refresh() + 1)
+  })
+
   observeEvent(input$btn_add_viaggio, {
     viaggio_editing(NULL)
     showModal(modal_viaggio_dlg())
     updateTextInput(session, "viaggio_nome", value = "")
-    updateNumericInput(session, "viaggio_perc", value = 33.33)
-    updateSelectInput(session, "viaggio_stato", selected = "pianificazione")
   })
 
   observeEvent(input$btn_edit_viaggio, {
@@ -928,8 +934,6 @@ server <- function(input, output, session) {
     viaggio_editing(v)
     showModal(modal_viaggio_dlg())
     updateTextInput(session, "viaggio_nome", value = v$nome)
-    updateNumericInput(session, "viaggio_perc", value = v$perc_saldo)
-    updateSelectInput(session, "viaggio_stato", selected = v$stato)
   })
 
   observeEvent(input$btn_del_viaggio, {
@@ -943,27 +947,22 @@ server <- function(input, output, session) {
   observeEvent(input$btn_salva_viaggio, {
     v <- viaggio_editing()
     nome <- trimws(input$viaggio_nome)
-    req(nchar(nome) > 0, !is.na(input$viaggio_perc))
+    req(nchar(nome) > 0)
 
     if (is.null(v)) {
       dbExecute(
         con,
-        "INSERT INTO viaggi (nome, perc_saldo) VALUES ($1, $2)",
-        list(nome, input$viaggio_perc)
+        "INSERT INTO viaggi (nome) VALUES ($1)",
+        list(nome)
       )
       id <- dbGetQuery(con, "SELECT max(id) AS id FROM viaggi")$id
     } else {
       dbExecute(
         con,
-        "UPDATE viaggi SET nome = $1, perc_saldo = $2 WHERE id = $3",
-        list(nome, input$viaggio_perc, v$id)
+        "UPDATE viaggi SET nome = $1 WHERE id = $2",
+        list(nome, v$id)
       )
       id <- v$id
-    }
-    # Lo stato gestisce il congelamento del budget
-    stato_prec <- if (is.null(v)) "pianificazione" else v$stato
-    if (stato_prec != input$viaggio_stato) {
-      cambia_stato_viaggio(con, id, input$viaggio_stato)
     }
     viaggio_focus(as.character(id))
     removeModal()
