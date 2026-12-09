@@ -13,22 +13,23 @@ periodo_attuale <- function(con) {
   list(da = as.Date(da), a = as.Date(a))
 }
 
-#' Calcola la media mensile dei guadagni degli ultimi 3 mesi completi
+#' IBAN del datore di lavoro (Unione Provinciale), usato per riconoscere lo stipendio
+IBAN_STIPENDIO <- "IT87O0830401813000013086658"
+
+#' Stipendio per mese di calendario
 #'
-#' Per ogni mese considera solo il movimento positivo più grande (lo stipendio),
-#' poi ne fa la media. Utilizzata come stima quando nel mese corrente non è
-#' ancora stato registrato alcun guadagno.
+#' Somma, per ciascun mese di `data_movimento`, dei movimenti in entrata il cui
+#' IBAN ordinante (`debtor_iban`) e' quello del datore di lavoro
+#' ([IBAN_STIPENDIO]).
 #'
 #' @param con Connessione al database.
+#' @param da,a Estremi dell'intervallo (`da` incluso, `a` escluso).
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
-#' @return Valore numerico: media dei massimi movimenti positivi degli ultimi 3 mesi.
-
-media_ultimi_3_mesi <- function(con, includi_ignorati = FALSE) {
-  da <- as.Date(floor_date(today() %m-% months(3), "month"))
-  a <- as.Date(floor_date(today(), "month"))
-
+#' @return Data frame con colonne `mese` (Date) e `tot` (numeric).
+stipendi_per_mese <- function(con, da, a, includi_ignorati = FALSE) {
   tbl(con, "movimenti") |>
     filter(
+      debtor_iban == !!IBAN_STIPENDIO,
       importo > 0,
       data_movimento >= !!da,
       data_movimento < !!a,
@@ -36,25 +37,41 @@ media_ultimi_3_mesi <- function(con, includi_ignorati = FALSE) {
     ) |>
     select(data_movimento, importo) |>
     collect() |>
-    mutate(mese = floor_date(data_movimento, "month")) |>
-    group_by(mese) |>
-    summarise(tot = max(importo), .groups = "drop") |>
-    pull(tot) |>
-    mean()
+    mutate(mese = as.Date(floor_date(data_movimento, "month"))) |>
+    summarise(tot = sum(importo), .by = mese)
+}
+
+#' Calcola la media mensile dello stipendio degli ultimi 3 mesi completi
+#'
+#' Utilizzata come stima quando nel mese corrente lo stipendio non e' ancora
+#' arrivato. Considera solo i mesi in cui uno stipendio e' presente.
+#'
+#' @param con Connessione al database.
+#' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
+#' @return Media dello stipendio degli ultimi 3 mesi (\code{NaN} se non ce ne sono).
+
+media_ultimi_3_mesi <- function(con, includi_ignorati = FALSE) {
+  da <- as.Date(floor_date(today() %m-% months(3), "month"))
+  a <- as.Date(floor_date(today(), "month"))
+
+  mean(stipendi_per_mese(con, da, a, includi_ignorati)$tot)
 }
 
 #' Calcola i guadagni del mese con metadato di stima
 #'
-#' Restituisce il movimento positivo più grande del mese corrente (lo stipendio).
-#' Se nel mese non c'è ancora alcun movimento con "UNIONE PROVINCIALE" nella
-#' descrizione (stipendio non ancora arrivato), ripiega sulla media dei massimi degli ultimi 3 mesi completi e segnala la stima.
+#' I guadagni del mese sono lo stipendio, identificato dall'IBAN del datore di
+#' lavoro ([IBAN_STIPENDIO]); gli altri movimenti positivi (rimborsi, giroconti,
+#' ecc.) non contano. Se nel mese lo stipendio non e' ancora arrivato, si
+#' ripiega sulla media degli ultimi 3 mesi completi e si segnala la stima.
 #'
 #' @param con Connessione al database.
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
+#' @param solo_stipendio Mantenuto per compatibilita': ora i guadagni sono sempre
+#'   e solo lo stipendio.
 #' @return Lista con elementi:
 #'   \describe{
 #'     \item{valore}{Numeric. Importo guadagni (reale o stimato).}
-#'     \item{stimato}{Logical. \code{TRUE} se il valore è una stima.}
+#'     \item{stimato}{Logical. \code{TRUE} se il valore e' una stima.}
 #'   }
 #' @seealso [guadagni_del_mese()], [media_ultimi_3_mesi()]
 
@@ -64,41 +81,11 @@ guadagni_info <- function(
   solo_stipendio = TRUE
 ) {
   periodo <- periodo_attuale(con)
-  da <- periodo$da
-  a <- periodo$a
 
-  tot <- tbl(con, "movimenti") |>
-    filter(
-      importo > 0,
-      data_movimento >= !!da,
-      data_movimento < !!a,
-      includi_ignorati | !ignora
-    )
-
-  if (solo_stipendio) {
-    tot <- tot |>
-      summarise(tot = max(importo, na.rm = TRUE)) |>
-      pull(tot)
-  } else {
-    tot <- tot |>
-      summarise(tot = sum(importo, na.rm = TRUE)) |>
-      pull(tot)
-  }
-
-  # Lo stipendio è arrivato solo se esiste un movimento dell'Unione Provinciale
-  stipendio_arrivato <- tbl(con, "movimenti") |>
-    filter(
-      data_movimento >= !!da,
-      data_movimento < !!a,
-      includi_ignorati | !ignora
-    ) |>
-    select(movimento) |>
-    collect() |>
-    filter(str_detect(movimento, "UNIONE PROVINCIALE")) |>
-    nrow() >
-    0
-
-  stimato <- !stipendio_arrivato
+  tot <- sum(
+    stipendi_per_mese(con, periodo$da, periodo$a, includi_ignorati)$tot
+  )
+  stimato <- tot == 0
 
   if (stimato) {
     tot <- media_ultimi_3_mesi(con, includi_ignorati)
@@ -109,9 +96,9 @@ guadagni_info <- function(
 
 #' Calcola i guadagni del mese di calendario corrente
 #'
-#' Restituisce il movimento positivo più grande del mese corrente (lo stipendio).
-#' Se non è ancora presente alcun guadagno, restituisce la media dei massimi
-#' degli ultimi 3 mesi (vedi [guadagni_info()] per ottenere anche il flag di stima).
+#' Restituisce lo stipendio del mese corrente (identificato dall'IBAN del datore
+#' di lavoro). Se non è ancora arrivato, restituisce la media degli ultimi 3
+#' mesi (vedi [guadagni_info()] per ottenere anche il flag di stima).
 #'
 #' @param con Connessione al database (oggetto DBI connection).
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
