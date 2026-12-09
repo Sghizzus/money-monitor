@@ -1,5 +1,5 @@
--- Budget viaggi: ogni viaggio ha un budget pari a una percentuale del saldo
--- attuale del conto (in pianificazione si aggiorna in tempo reale; a "partenza"
+-- Budget viaggi: ogni viaggio ha un budget pari a una percentuale (impostazione
+-- predefinita, vedi impostazioni.sql) del saldo attuale del conto (in pianificazione si aggiorna in tempo reale; a "partenza"
 -- viene congelato). I movimenti si assegnano a un viaggio con viaggio_id
 -- (alternativo a budget_id). I viaggi non pesano sulla disponibilita' del mese.
 CREATE TABLE IF NOT EXISTS viaggi (
@@ -7,7 +7,6 @@ CREATE TABLE IF NOT EXISTS viaggi (
   nome             TEXT          NOT NULL,
   stato            TEXT          NOT NULL DEFAULT 'pianificazione'
                    CHECK (stato IN ('pianificazione', 'partenza', 'terminato')),
-  perc_saldo       NUMERIC(6, 3) NOT NULL DEFAULT 33.333,
   budget_congelato NUMERIC(12, 2),
   creato_il        TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
