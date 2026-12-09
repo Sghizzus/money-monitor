@@ -30,13 +30,13 @@ media_ultimi_3_mesi <- function(con, includi_ignorati = FALSE) {
   tbl(con, "movimenti") |>
     filter(
       importo > 0,
-      data_valuta >= !!da,
-      data_valuta < !!a,
+      data_movimento >= !!da,
+      data_movimento < !!a,
       includi_ignorati | !ignora
     ) |>
-    select(data_valuta, importo) |>
+    select(data_movimento, importo) |>
     collect() |>
-    mutate(mese = floor_date(data_valuta, "month")) |>
+    mutate(mese = floor_date(data_movimento, "month")) |>
     group_by(mese) |>
     summarise(tot = max(importo), .groups = "drop") |>
     pull(tot) |>
@@ -70,8 +70,8 @@ guadagni_info <- function(
   tot <- tbl(con, "movimenti") |>
     filter(
       importo > 0,
-      data_valuta >= !!da,
-      data_valuta < !!a,
+      data_movimento >= !!da,
+      data_movimento < !!a,
       includi_ignorati | !ignora
     )
 
@@ -88,8 +88,8 @@ guadagni_info <- function(
   # Lo stipendio è arrivato solo se esiste un movimento dell'Unione Provinciale
   stipendio_arrivato <- tbl(con, "movimenti") |>
     filter(
-      data_valuta >= !!da,
-      data_valuta < !!a,
+      data_movimento >= !!da,
+      data_movimento < !!a,
       includi_ignorati | !ignora
     ) |>
     select(movimento) |>

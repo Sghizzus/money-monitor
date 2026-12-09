@@ -1,105 +1,210 @@
-library(tidyverse)
-library(readxl)
-library(janitor)
-library(lubridate)
+library(DBI)
+library(dplyr)
+library(purrr)
+library(jsonlite)
 library(logger)
 
-#' Aggiorna il database con i nuovi movimenti bancari
-#'
-#' Legge un file Excel contenente le transazioni bancarie dalla directory
-#' corrente, identifica i nuovi record non ancora presenti nel database
-#' e li inserisce nella tabella `movimenti`.
-#'
-#' @param con connessione al db
-#'
-#' @details La funzione:
-#' \enumerate{
-#'   \item Cerca un file `.xlsx` nella directory corrente
-#'   \item Importa e pulisce i dati (conversione date, rinomina colonne)
-#'   \item Si connette al database tramite [db_connect()]
-#'   \item Confronta i dati con quelli esistenti per evitare duplicati
-#'   \item Inserisce solo i nuovi record con `ignora = FALSE`
-#'   \item Rimuove il file Excel dopo l'importazione
-#' }
-#'
-#' Il file Excel deve avere le prime 3 righe di intestazione (vengono saltate)
-#' e contenere le colonne standard dell'estratto conto.
-#'
-#' @return Invisibilmente, `TRUE` se l'operazione è completata con successo.
-#'
-#' @examples
-#' \dontrun{
-#' # Posizionarsi nella directory contenente il file Excel
-#' setwd("path/to/download")
-#'
-#' con <- db_connect()
-#' aggiorna_db(con)
-#' }
-#'
-#' @seealso [db_connect()] per la connessione al database
+# Scrittura nel database dei dati ottenuti da Enable Banking.
 
-aggiorna_db <- function(con, transactions = NULL) {
-  if (!is.null(transactions)) {
-    data <- parse_transactions_json(transactions)
-    log_info("Ricevute {nrow(data)} transazioni via API JSON.")
-  } else {
-    data <- leggi_excel()
-    if (is.null(data)) return(invisible(FALSE))
+# Primo valore non vuoto
+primo <- function(...) {
+  for (x in list(...)) {
+    if (!is.null(x) && length(x) > 0 && !is.na(x[[1]]) && nzchar(x[[1]])) {
+      return(as.character(x[[1]]))
+    }
   }
-
-  dati_attuali <- tbl(con, "movimenti") |> collect()
-
-  dati_da_aggiungere <- data |>
-    anti_join(dati_attuali, join_by(data, disponibile)) |>
-    mutate(ignora = FALSE)
-
-  log_info("{nrow(dati_da_aggiungere)} nuovi record da inserire")
-
-  if (nrow(dati_da_aggiungere) > 0) {
-    dbAppendTable(con, "movimenti", dati_da_aggiungere)
-    log_info("Caricati i nuovi dati nel db")
-  }
-
-  invisible(TRUE)
+  NA_character_
 }
 
-# Converte la lista di transazioni restituita dall'API JSON in un dataframe
-# compatibile con la tabella `movimenti`
-parse_transactions_json <- function(transactions) {
-  purrr::map(transactions, \(t) {
+to_json <- function(x) as.character(toJSON(x, auto_unbox = TRUE, null = "null"))
+
+#' Converte la lista di transazioni dell'API in un data frame con una riga per
+#' movimento, nello stesso formato della tabella `movimenti`.
+eb_parse_transactions <- function(
+  transactions,
+  account_uid,
+  iban = NA_character_
+) {
+  if (length(transactions) == 0) {
+    return(tibble())
+  }
+
+  map(transactions, \(t) {
+    dbit <- identical(t$credit_debit_indicator, "DBIT")
+    controparte <- if (dbit) {
+      primo(t$creditor$name, t$debtor$name)
+    } else {
+      primo(t$debtor$name, t$creditor$name)
+    }
+    remittance <- unlist(t$remittance_information)
+    descrizione <- if (length(remittance) > 0) {
+      trimws(paste(remittance, collapse = " "))
+    } else {
+      NA_character_
+    }
+    movimento <- trimws(paste(
+      c(controparte, descrizione)[!is.na(c(controparte, descrizione))],
+      collapse = " "
+    ))
+    if (!nzchar(movimento)) {
+      movimento <- primo(t$bank_transaction_code$description, t$note)
+    }
+
     tibble(
-      data_valuta = as.Date(substr(t$valueDate, 1, 10)),
-      data = as.Date(substr(t$transactionDate, 1, 10)),
-      movimento = t$name %||% NA_character_,
-      importo = t$amount$amount %||% NA_real_,
-      disponibile = t$balance$accountingBalance$amount %||% NA_real_,
-      osservazioni = NA_character_
+      account_uid = account_uid,
+      iban = iban,
+      # Chiave di deduplicazione: riferimento della banca, altrimenti hash
+      dedup_key = primo(
+        t$entry_reference,
+        t$transaction_id,
+        as.character(openssl::md5(to_json(t)))
+      ),
+      entry_reference = primo(t$entry_reference),
+      transaction_id = primo(t$transaction_id),
+      status = primo(t$status),
+      credit_debit_indicator = primo(t$credit_debit_indicator),
+      amount = as.numeric(primo(t$transaction_amount$amount)),
+      currency = primo(t$transaction_amount$currency),
+      booking_date = as.Date(primo(t$booking_date)),
+      value_date = as.Date(primo(t$value_date)),
+      transaction_date = as.Date(primo(t$transaction_date)),
+      creditor_name = primo(t$creditor$name),
+      creditor_iban = primo(t$creditor_account$iban),
+      debtor_name = primo(t$debtor$name),
+      debtor_iban = primo(t$debtor_account$iban),
+      merchant_category_code = primo(t$merchant_category_code),
+      bank_transaction_code = primo(t$bank_transaction_code$code),
+      bank_transaction_code_description = primo(
+        t$bank_transaction_code$description
+      ),
+      bank_transaction_sub_code = primo(t$bank_transaction_code$sub_code),
+      reference_number = primo(t$reference_number),
+      note = primo(t$note),
+      remittance_information = to_json(t$remittance_information),
+      controparte = controparte,
+      descrizione = descrizione,
+      movimento = movimento,
+      raw = to_json(t)
     )
   }) |>
-    purrr::list_rbind()
+    list_rbind()
 }
 
-# Legge il file Excel dalla directory corrente (flusso legacy)
-leggi_excel <- function() {
-  file <- list.files(pattern = "\\.xlsx$")
-
-  if (length(file) == 0) {
-    log_warn("Nessun file .xlsx trovato nella directory corrente")
-    return(NULL)
-  }
-  if (length(file) > 1) {
-    log_warn("Trovati {length(file)} file. Uso il primo: {file[1]}")
-    file <- file[1]
+#' Inserisce i nuovi movimenti e aggiorna quelli gia' presenti (per esempio
+#' quando cambia lo stato). Non tocca mai `ignora` e `budget_id`, che sono
+#' annotazioni dell'utente.
+#' @return numero di movimenti nuovi
+salva_movimenti <- function(con, df) {
+  if (nrow(df) == 0) {
+    return(0L)
   }
 
-  log_info("Individuato file {file}")
+  # Una stessa chiave puo' comparire due volte nella stessa risposta
+  df <- distinct(df, account_uid, dedup_key, .keep_all = TRUE)
 
-  data <- read_excel(file, skip = 3) |>
-    clean_names() |>
-    mutate(across(data_valuta:data, dmy)) |>
-    rename(valuta_movimento = valuta_6, valuta_saldo = valuta_8)
+  dbWriteTable(con, "tmp_movimenti", df, temporary = TRUE, overwrite = TRUE)
 
-  file.remove(file)
-  log_info("File rimosso dopo la lettura.")
-  data
+  colonne <- names(df)
+  aggiornabili <- setdiff(colonne, c("account_uid", "dedup_key"))
+  select_list <- ifelse(
+    colonne %in% c("remittance_information", "raw"),
+    paste0(colonne, "::jsonb"),
+    colonne
+  )
+
+  res <- dbGetQuery(
+    con,
+    sprintf(
+      "INSERT INTO movimenti (%s)
+       SELECT %s FROM tmp_movimenti
+       ON CONFLICT (account_uid, dedup_key) DO UPDATE SET %s, updated_at = now()
+       WHERE movimenti.raw IS DISTINCT FROM EXCLUDED.raw
+       RETURNING (xmax = 0) AS inserito",
+      paste(colonne, collapse = ", "),
+      paste(select_list, collapse = ", "),
+      paste0(aggiornabili, " = EXCLUDED.", aggiornabili, collapse = ", ")
+    )
+  )
+  dbExecute(con, "DROP TABLE IF EXISTS tmp_movimenti")
+
+  sum(res$inserito)
+}
+
+#' Salva uno snapshot dei saldi di un conto
+salva_saldi <- function(con, balances, account_uid) {
+  for (b in balances) {
+    dbExecute(
+      con,
+      "INSERT INTO saldi
+         (account_uid, balance_type, name, amount, currency,
+          reference_date, last_change_at, raw)
+       VALUES ($1, $2, $3, $4, $5, $6::date, $7::timestamptz, $8::jsonb)",
+      params = list(
+        account_uid,
+        primo(b$balance_type),
+        primo(b$name),
+        as.numeric(primo(b$balance_amount$amount)),
+        primo(b$balance_amount$currency),
+        primo(b$reference_date),
+        primo(b$last_change_date_time),
+        to_json(b)
+      )
+    )
+  }
+  length(balances)
+}
+
+#' Scarica da Enable Banking movimenti e saldi di tutti i conti della
+#' sessione e li salva nel database.
+#' @param date_from data iniziale (Date). Se NULL: 7 giorni prima dell'ultimo
+#'   movimento gia' presente per quel conto, oppure 90 giorni fa.
+aggiorna_db <- function(con, date_from = NULL) {
+  sess <- eb_sessione_carica(con)
+  giorni_rimasti <- as.numeric(difftime(
+    sess$valid_until,
+    Sys.time(),
+    units = "days"
+  ))
+  if (!is.na(giorni_rimasti) && giorni_rimasti < 7) {
+    log_warn(
+      "La sessione Enable Banking scade tra {round(giorni_rimasti, 1)} giorni: esegui autorizza.R"
+    )
+  }
+
+  for (acc in sess$accounts) {
+    uid <- acc$uid
+    iban <- primo(acc$account_id$iban)
+    log_info("Conto {iban}")
+
+    da <- date_from
+    if (is.null(da)) {
+      ultimo <- dbGetQuery(
+        con,
+        "SELECT MAX(booking_date) AS d FROM movimenti WHERE account_uid = $1",
+        params = list(uid)
+      )$d
+      da <- if (is.na(ultimo)) Sys.Date() - 90 else ultimo - 7
+    }
+
+    trans <- eb_transactions(uid, date_from = format(da))
+    log_info("Ricevuti {length(trans)} movimenti dal {format(da)}")
+    nuovi <- salva_movimenti(con, eb_parse_transactions(trans, uid, iban))
+    log_info("{nuovi} nuovi movimenti salvati")
+
+    # I saldi non devono far fallire l'aggiornamento dei movimenti
+    tryCatch(
+      {
+        n <- salva_saldi(con, eb_balances(uid), uid)
+        log_info("Salvati {n} saldi")
+      },
+      error = \(e) log_warn("Saldi non aggiornati: {conditionMessage(e)}")
+    )
+  }
+
+  dbExecute(
+    con,
+    "INSERT INTO scheduler (id, last_run) VALUES (1, now())
+     ON CONFLICT (id) DO UPDATE SET last_run = now()"
+  )
+  invisible(TRUE)
 }

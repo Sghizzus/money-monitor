@@ -30,15 +30,15 @@ budget_giornaliero <- function(con) {
   # Spese non assegnate ad alcun budget, dall'inizio del mese a ieri
   spese <- tbl(con, "movimenti") |>
     filter(
-      data_valuta >= !!da,
-      data_valuta < today(),
+      data_movimento >= !!da,
+      data_movimento < today(),
       importo < 0,
       !ignora,
       is.na(budget_id)
     ) |>
-    select(data_valuta, importo) |>
+    select(data_movimento, importo) |>
     collect() |>
-    mutate(giorno = as.integer(data_valuta - da) + 1L) |>
+    mutate(giorno = as.integer(data_movimento - da) + 1L) |>
     group_by(giorno) |>
     summarise(importo = sum(-importo, na.rm = TRUE))
 

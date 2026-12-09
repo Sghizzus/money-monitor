@@ -11,3 +11,8 @@ docs/
 renv/*
 !renv/activate.R
 !renv/settings.json
+*.pem
+*.har
+appunti.R
+logs/
+__pycache__/

@@ -1,14 +1,66 @@
-#' Grafico dell'andamento del saldo disponibile
+#' Saldo contabile a fine giornata
 #'
-#' Genera un grafico a linee che mostra l'evoluzione del saldo disponibile
-#' nel tempo, con una linea di tendenza smoothed.
+#' BBVA non fornisce il saldo dopo ogni movimento, quindi lo si ricostruisce a
+#' ritroso: si parte dall'ultimo saldo contabile (`CLBD`) scaricato da Enable
+#' Banking (tabella `saldi`) e si sottraggono i movimenti successivi a ogni
+#' giorno:
+#'
+#' saldo(fine giorno d) = saldo_attuale - somma(importo dei movimenti con data > d)
+#'
+#' La data usata e' quella di contabilizzazione (`booking_date`), perche' e' la
+#' data a cui la banca riferisce il saldo contabile. Tutti i movimenti
+#' contano, anche quelli marcati come ignorati: sono denaro reale.
+#'
+#' La finestra va dagli ultimi `mesi` mesi fino a oggi, ma parte comunque dal
+#' primo giorno con dati nel database. Ogni giorno del periodo e' presente;
+#' nei giorni senza movimenti il saldo resta quello del giorno prima.
 #'
 #' @param con Connessione al database (oggetto DBI connection).
-#' @param includi_ignorati Se `TRUE`, include anche i record marcati come ignorati.
-#'   Default `FALSE`.
+#' @param mesi Numero massimo di mesi da mostrare. Default 12.
 #'
-#' @return Un oggetto ggplot che mostra l'andamento del saldo disponibile
-#'   per data, con etichette in euro.
+#' @return Un data frame con colonne `data` (Date) e `saldo` (numeric), una
+#'   riga per giorno.
+saldo_giornaliero <- function(con, mesi = 12) {
+  # Ultimo saldo contabile di ciascun conto
+  ancora <- tbl(con, "saldi") |>
+    filter(balance_type == "CLBD") |>
+    select(account_uid, amount, fetched_at) |>
+    collect() |>
+    slice_max(fetched_at, n = 1, by = account_uid, with_ties = FALSE)
+
+  if (nrow(ancora) == 0) {
+    stop("Nessun saldo contabile (CLBD) nella tabella saldi.", call. = FALSE)
+  }
+  saldo_attuale <- sum(ancora$amount)
+
+  # Movimento netto per giorno di contabilizzazione
+  netto <- tbl(con, "movimenti") |>
+    transmute(data = coalesce(booking_date, value_date, transaction_date), importo) |>
+    filter(!is.na(data)) |>
+    collect() |>
+    summarise(netto = sum(importo), .by = data)
+
+  inizio <- max(as.Date(today() %m-% months(mesi)), min(netto$data))
+
+  tibble(data = seq(min(netto$data), today(), by = "day")) |>
+    left_join(netto, by = "data") |>
+    mutate(
+      netto = coalesce(netto, 0),
+      saldo = saldo_attuale - (sum(netto) - cumsum(netto))
+    ) |>
+    filter(data >= inizio) |>
+    select(data, saldo)
+}
+
+#' Grafico dell'andamento del saldo contabile
+#'
+#' Grafico a linee del saldo a fine giornata (vedi [saldo_giornaliero()]),
+#' con una linea di tendenza smoothed.
+#'
+#' @param con Connessione al database (oggetto DBI connection).
+#' @param mesi Numero massimo di mesi da mostrare. Default 12.
+#'
+#' @return Un oggetto ggplot, con etichette in euro.
 #'
 #' @examples
 #' \dontrun{
@@ -16,18 +68,12 @@
 #' grafico_saldo(con)
 #' }
 
-grafico_saldo <- function(con, includi_ignorati = TRUE) {
-  tbl(con, "movimenti") |>
-    filter(includi_ignorati | !ignora) |>
-    select(data_valuta, disponibile) |>
-    arrange(data_valuta) |>
-    collect() |>
-    group_by(data_valuta) |>
-    summarise(disponibile = last(disponibile)) |>
-    ggplot(aes(data_valuta, disponibile)) +
+grafico_saldo <- function(con, mesi = 12) {
+  saldo_giornaliero(con, mesi) |>
+    ggplot(aes(data, saldo)) +
     geom_line() +
     geom_point() +
     scale_y_continuous(labels = scales::label_currency(prefix = "€")) +
     geom_smooth() +
-    labs(x = "Data", y = "Saldo disponibile")
+    labs(x = "Data", y = "Saldo contabile a fine giornata")
 }

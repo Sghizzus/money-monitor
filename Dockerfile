@@ -2,13 +2,9 @@ FROM rocker/r-ver:4.6.1
 
 # Dipendenze di sistema:
 # - libpq-dev: per RPostgres
-# - chromium: browser headless per rvest/chromote
 # - ca-certificates, fonts: necessari per navigazione HTTPS e rendering
-RUN apt-get update && apt-get install -y software-properties-common \
-    && add-apt-repository -y ppa:xtradeb/apps \
-    && apt-get update \
+RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        chromium \
         # RPostgres
         libpq-dev \
         # fs
@@ -31,9 +27,6 @@ RUN apt-get update && apt-get install -y software-properties-common \
         libtiff5-dev \
         libjpeg-dev \
     && rm -rf /var/lib/apt/lists/*
-
-# Indica a chromote dove trovare Chrome
-ENV CHROMOTE_CHROME=/usr/bin/chromium
 
 # initialize application project directory
 WORKDIR /project

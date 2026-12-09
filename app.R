@@ -15,6 +15,7 @@ source("R/guadagni_mese.R")
 source("R/calcola_budgets.R")
 source("R/budget_giornaliero.R")
 source("R/grafico_saldo.R")
+source("R/eb_schedule.R")
 
 fmt_eur <- label_currency(
   prefix = "\u20ac ",
@@ -200,8 +201,8 @@ server <- function(input, output, session) {
   info_scheduler <- reactive({
     scheduler_timer()
     tryCatch(
-      dbGetQuery(con, "SELECT last_run, next_run FROM scheduler WHERE id = 1"),
-      error = function(e) data.frame(last_run = NA, next_run = NA)
+      dbGetQuery(con, "SELECT last_run FROM scheduler WHERE id = 1"),
+      error = function(e) data.frame(last_run = NA)
     )
   })
 
@@ -217,7 +218,7 @@ server <- function(input, output, session) {
     tags$small(
       class = "text-muted d-flex align-items-center gap-3 pe-2",
       tags$span(bs_icon("clock-history"), " ", fmt_dt(info$last_run[1])),
-      tags$span(bs_icon("arrow-clockwise"), " ", fmt_dt(info$next_run[1]))
+      tags$span(bs_icon("arrow-clockwise"), " ", fmt_dt(prossima_esecuzione()))
     )
   })
 
@@ -297,7 +298,7 @@ server <- function(input, output, session) {
       con,
       "SELECT budget_id, SUM(-importo) AS speso
        FROM movimenti
-       WHERE data_valuta >= $1::date
+       WHERE data_movimento >= $1::date
          AND importo < 0
          AND NOT ignora
          AND budget_id IS NOT NULL
@@ -310,7 +311,7 @@ server <- function(input, output, session) {
       con,
       "SELECT COALESCE(SUM(-importo), 0) AS speso
        FROM movimenti
-       WHERE data_valuta >= $1::date
+       WHERE data_movimento >= $1::date
          AND importo < 0
          AND NOT ignora
          AND budget_id IS NULL",
@@ -487,7 +488,17 @@ server <- function(input, output, session) {
 
   observe({
     df <- tbl(con, "movimenti") |>
-      arrange(desc(data_valuta), desc(id)) |>
+      select(
+        id,
+        data_movimento,
+        booking_date,
+        movimento,
+        importo,
+        note,
+        budget_id,
+        ignora
+      ) |>
+      arrange(desc(data_movimento), desc(id)) |>
       collect()
     movimenti_data(df)
   })
@@ -495,7 +506,7 @@ server <- function(input, output, session) {
   observe({
     df <- movimenti_data()
     req(df)
-    anni <- sort(unique(year(df$data_valuta)), decreasing = TRUE)
+    anni <- sort(unique(year(df$data_movimento)), decreasing = TRUE)
     updateSelectInput(session, "anno", choices = anni, selected = year(today()))
   })
 
@@ -504,8 +515,8 @@ server <- function(input, output, session) {
     req(df, input$anno)
 
     mesi_disp <- df |>
-      filter(year(data_valuta) == as.integer(input$anno)) |>
-      pull(data_valuta) |>
+      filter(year(data_movimento) == as.integer(input$anno)) |>
+      pull(data_movimento) |>
       month() |>
       unique() |>
       sort(decreasing = TRUE)
@@ -554,8 +565,8 @@ server <- function(input, output, session) {
 
     df |>
       filter(
-        year(data_valuta) == as.integer(input$anno),
-        month(data_valuta) == as.integer(input$mese)
+        year(data_movimento) == as.integer(input$anno),
+        month(data_movimento) == as.integer(input$mese)
       ) |>
       mutate(
         ignora = sprintf(
@@ -566,12 +577,11 @@ server <- function(input, output, session) {
         budget = pmap_chr(list(id, budget_id), build_budget_select)
       ) |>
       select(
-        data_valuta,
-        data,
+        data_movimento,
+        booking_date,
         movimento,
         importo,
-        disponibile,
-        osservazioni,
+        note,
         budget,
         ignora
       ) |>
@@ -597,7 +607,7 @@ server <- function(input, output, session) {
         )
       ) |>
       formatCurrency(
-        columns = c("importo", "disponibile"),
+        columns = "importo",
         currency = "\u20ac ",
         before = TRUE,
         digits = 2,
