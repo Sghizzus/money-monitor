@@ -55,7 +55,8 @@ saldo_giornaliero <- function(con, mesi = 12) {
 #' Grafico dell'andamento del saldo contabile
 #'
 #' Grafico a linee del saldo a fine giornata (vedi [saldo_giornaliero()]),
-#' con una linea di tendenza smoothed.
+#' con una linea di tendenza smoothed. I giorni in cui il budget giornaliero e'
+#' stato sforato (vedi [giorni_sforati()]) hanno un punto rosso.
 #'
 #' @param con Connessione al database (oggetto DBI connection).
 #' @param mesi Numero massimo di mesi da mostrare. Default 12.
@@ -69,10 +70,13 @@ saldo_giornaliero <- function(con, mesi = 12) {
 #' }
 
 grafico_saldo <- function(con, mesi = 12) {
-  saldo_giornaliero(con, mesi) |>
-    ggplot(aes(data, saldo)) +
+  saldo <- saldo_giornaliero(con, mesi)
+  sforati <- filter(saldo, data %in% giorni_sforati(con))
+
+  ggplot(saldo, aes(data, saldo)) +
     geom_line() +
     geom_point() +
+    geom_point(data = sforati, color = "red", size = 3) +
     scale_y_continuous(labels = scales::label_currency(prefix = "€")) +
     geom_smooth() +
     labs(x = "Data", y = "Saldo contabile a fine giornata")

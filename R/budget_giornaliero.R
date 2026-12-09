@@ -34,10 +34,12 @@ budget_giornaliero <- function(con) {
       data_movimento < today(),
       importo < 0,
       !ignora,
-      is.na(budget_id)
+      is.na(budget_id),
+      is.na(viaggio_id)
     ) |>
-    select(data_movimento, importo) |>
+    select(id, data_movimento, importo) |>
     collect() |>
+    anti_join(rimborsi_abbinati(con, da), by = "id") |>
     mutate(giorno = as.integer(data_movimento - da) + 1L) |>
     group_by(giorno) |>
     summarise(importo = sum(-importo, na.rm = TRUE))
