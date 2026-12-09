@@ -3,6 +3,12 @@ name: Build and deploy
 on:
   push:
     branches: [main]
+    # Non ricostruire l'immagine se cambiano solo documentazione o
+    # configurazione del job
+    paths-ignore:
+      - "**.md"
+      - "azure-*.sh"
+      - ".github/workflows/configure-job.yml"
 
 jobs:
   build-and-push:

@@ -42,27 +42,46 @@ jobs:
             --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
             --secrets "eb-private-key=${PEM_ONELINE}"
 
+      # Idempotente: rimuove solo variabili e secret ancora presenti, cosi'
+      # il workflow si puo' rilanciare senza errori.
       - name: Cron, retry e variabili d'ambiente
         env:
           EB_APP_ID: ${{ secrets.EB_APP_ID }}
         run: |
           EB_APP_ID="${EB_APP_ID:-a8c8ff29-b271-4126-814b-c24df3ca5cb5}"
+          ESISTENTI="$(az containerapp job show \
+            --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
+            --query "properties.template.containers[0].env[].name" -o tsv)"
+          DA_RIMUOVERE=()
+          for v in BBVA_USER BBVA_PASSWORD BBVA_CUSTOMER_ID BBVA_ACCOUNT_ID; do
+            if echo "$ESISTENTI" | grep -qx "$v"; then DA_RIMUOVERE+=("$v"); fi
+          done
+          RIMUOVI=()
+          if [ ${#DA_RIMUOVERE[@]} -gt 0 ]; then
+            RIMUOVI=(--remove-env-vars "${DA_RIMUOVERE[@]}")
+          fi
+          # Nota: az ignora --replica-retry-limit 0, il valore resta quello attuale
           az containerapp job update \
             --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
             --cron-expression "$CRON" \
             --replica-timeout 600 \
-            --replica-retry-limit 0 \
             --set-env-vars \
                 "EB_PRIVATE_KEY=secretref:eb-private-key" \
                 "EB_APP_ID=${EB_APP_ID}" \
-            --remove-env-vars \
-                BBVA_USER BBVA_PASSWORD BBVA_CUSTOMER_ID BBVA_ACCOUNT_ID
+            "${RIMUOVI[@]}"
 
       - name: Rimuovi i vecchi secret BBVA
         run: |
-          az containerapp job secret remove \
+          ESISTENTI="$(az containerapp job secret list \
             --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
-            --secret-names bbva-user bbva-password bbva-customer-id bbva-account-id
+            --query "[].name" -o tsv)"
+          for s in bbva-user bbva-password bbva-customer-id bbva-account-id; do
+            if echo "$ESISTENTI" | grep -qx "$s"; then
+              az containerapp job secret remove \
+                --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
+                --secret-names "$s" --yes
+            fi
+          done
 
       - name: Avvia il job
         if: ${{ inputs.avvia_job }}

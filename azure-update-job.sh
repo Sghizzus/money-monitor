@@ -47,7 +47,8 @@ echo ">>> Rimuovo i vecchi secret BBVA..."
 az containerapp job secret remove \
   --name "$JOB_NAME" \
   --resource-group "$RESOURCE_GROUP" \
-  --secret-names bbva-user bbva-password bbva-customer-id bbva-account-id
+  --secret-names bbva-user bbva-password bbva-customer-id bbva-account-id \
+  --yes
 
 echo ">>> Fatto. Per provare subito:"
 echo "  az containerapp job start --name $JOB_NAME --resource-group $RESOURCE_GROUP"
