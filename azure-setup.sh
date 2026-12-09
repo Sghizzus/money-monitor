@@ -31,7 +31,9 @@ CRON="0 7,11,15,19 * * *"           # UTC: 08, 12, 16, 20 in inverno (CET)
 DB_PWD="${DB_PWD}"
 EB_APP_ID="${EB_APP_ID:-a8c8ff29-b271-4126-814b-c24df3ca5cb5}"
 EB_PEM_FILE="${EB_PEM_FILE:-${EB_APP_ID}.pem}"
-EB_PRIVATE_KEY="$(cat "$EB_PEM_FILE")"
+# PEM su una riga, con a-capo letterali (az su Windows non gestisce bene
+# gli a-capo veri). Il codice R li riconverte in a-capo.
+EB_PRIVATE_KEY="$(awk '{printf "%s\\n", $0}' "$EB_PEM_FILE")"
 
 # --- 1. Resource Group (già esistente, idempotente) ---
 echo ">>> Resource group..."
