@@ -15,31 +15,6 @@
     }
   },
   "packages": {
-    "AsioHeaders": {
-      "Source": "P3M",
-      "Repository": "https://packagemanager.posit.co/cran/latest",
-      "description": {
-        "Package": "AsioHeaders",
-        "Type": "Package",
-        "Title": "'Asio' C++ Header Files",
-        "Version": "1.30.2-1",
-        "Date": "2025-04-15",
-        "Authors@R": "c(person(\"Dirk\", \"Eddelbuettel\", role = c(\"aut\", \"cre\"), email = \"edd@debian.org\",\n                    comment = c(ORCID = \"0000-0001-6419-907X\")),\n             person(\"Christopher M.\", \"Kohlhoff\", role = \"aut\",\n                    comment = \"Author of Asio\"))",
-        "Description": "'Asio' is a cross-platform C++ library for network and low-level\n I/O programming that provides developers with a consistent asynchronous model\n using a modern C++ approach. It is also included in Boost but requires linking\n when used with Boost. Standalone it can be used header-only (provided a recent\n compiler). 'Asio' is written and maintained by Christopher M. Kohlhoff, and\n released under the 'Boost Software License', Version 1.0.",
-        "Copyright": "file inst/COPYRIGHTS",
-        "License": "BSL-1.0",
-        "URL": "https://github.com/eddelbuettel/asioheaders,\nhttps://dirk.eddelbuettel.com/code/asioheaders.html",
-        "BugReports": "https://github.com/eddelbuettel/asioheaders/issues",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-04-15 10:31:52 UTC; edd",
-        "Author": "Dirk Eddelbuettel [aut, cre] (<https://orcid.org/0000-0001-6419-907X>),\n  Christopher M. Kohlhoff [aut] (Author of Asio)",
-        "Maintainer": "Dirk Eddelbuettel <edd@debian.org>",
-        "Repository": "RSPM",
-        "Date/Publication": "2025-04-15 10:50:01 UTC",
-        "Encoding": "UTF-8",
-        "Built": "R 4.6.0; ; 2026-04-23 22:33:47 UTC; windows"
-      }
-    },
     "DBI": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -727,38 +702,6 @@
         "RemoteReposName": "P3M",
         "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.1.0"
-      }
-    },
-    "chromote": {
-      "Source": "P3M",
-      "Repository": "https://packagemanager.posit.co/cran/latest",
-      "description": {
-        "Package": "chromote",
-        "Title": "Headless Chrome Web Browser Interface",
-        "Version": "0.5.1",
-        "Authors@R": "c(\n    person(\"Garrick\", \"Aden-Buie\", , \"garrick@posit.co\", role = c(\"aut\", \"cre\"),\n           comment = c(ORCID = \"0000-0002-7111-0077\")),\n    person(\"Winston\", \"Chang\", , \"winston@posit.co\", role = \"aut\"),\n    person(\"Barret\", \"Schloerke\", , \"barret@posit.co\", role = \"aut\",\n           comment = c(ORCID = \"0000-0001-9986-114X\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"), comment = c(ROR = \"03wc8by49\"))\n  )",
-        "Description": "An implementation of the 'Chrome DevTools Protocol', for\n    controlling a headless Chrome web browser.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://rstudio.github.io/chromote/,\nhttps://github.com/rstudio/chromote",
-        "BugReports": "https://github.com/rstudio/chromote/issues",
-        "Imports": "cli, curl, fastmap, jsonlite, later (>= 1.1.0), magrittr,\nprocessx, promises (>= 1.1.1), R6, rlang (>= 1.1.0), utils,\nwebsocket (>= 1.2.0), withr, zip",
-        "Suggests": "knitr, rmarkdown, showimage, testthat (>= 3.0.0)",
-        "VignetteBuilder": "knitr",
-        "Config/Needs/website": "r-lib/pkgdown, rstudio/bslib",
-        "Config/testthat/edition": "3",
-        "Config/testthat/parallel": "FALSE",
-        "Config/testthat/start-first": "chromote_session",
-        "Encoding": "UTF-8",
-        "Language": "en-US",
-        "RoxygenNote": "7.3.2",
-        "SystemRequirements": "Google Chrome or other Chromium-based browser.\nchromium: chromium (rpm) or chromium-browser (deb)",
-        "NeedsCompilation": "no",
-        "Packaged": "2025-04-24 03:18:21 UTC; garrick",
-        "Author": "Garrick Aden-Buie [aut, cre] (<https://orcid.org/0000-0002-7111-0077>),\n  Winston Chang [aut],\n  Barret Schloerke [aut] (<https://orcid.org/0000-0001-9986-114X>),\n  Posit Software, PBC [cph, fnd] (03wc8by49)",
-        "Maintainer": "Garrick Aden-Buie <garrick@posit.co>",
-        "Repository": "RSPM",
-        "Date/Publication": "2025-04-24 03:40:02 UTC",
-        "Built": "R 4.6.0; ; 2026-04-23 23:04:13 UTC; windows"
       }
     },
     "cli": {
@@ -2076,39 +2019,40 @@
         "RemoteSha": "0.3.0"
       }
     },
-    "janitor": {
-      "Source": "CRAN",
+    "jose": {
+      "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
       "description": {
-        "Package": "janitor",
-        "Title": "Simple Tools for Examining and Cleaning Dirty Data",
-        "Version": "2.2.1",
-        "Authors@R": "c(person(\"Sam\", \"Firke\", email = \"samuel.firke@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Bill\", \"Denney\", email = \"wdenney@humanpredictions.com\", role = \"ctb\"),\n    person(\"Chris\", \"Haid\", email = \"chrishaid@gmail.com\", role = \"ctb\"),\n    person(\"Ryan\", \"Knight\", email = \"ryangknight@gmail.com\", role = \"ctb\"),\n    person(\"Malte\", \"Grosser\", email = \"malte.grosser@gmail.com\", role = \"ctb\"),\n    person(\"Jonathan\", \"Zadra\", email = \"jonathan.zadra@sorensonimpact.com\", role = \"ctb\"))",
-        "Description": "The main janitor functions can: perfectly format data.frame column\n    names; provide quick counts of variable combinations (i.e., frequency\n    tables and crosstabs); and explore duplicate records. Other janitor functions\n    nicely format the tabulation results. These tabulate-and-report functions\n    approximate popular features of SPSS and Microsoft Excel. This package\n    follows the principles of the \"tidyverse\" and works well with the pipe function\n    %>%. janitor was built with beginning-to-intermediate R users in mind and is\n    optimized for user-friendliness.",
-        "URL": "https://github.com/sfirke/janitor,\nhttps://sfirke.github.io/janitor/",
-        "BugReports": "https://github.com/sfirke/janitor/issues",
-        "Depends": "R (>= 3.1.2)",
-        "Imports": "dplyr (>= 1.0.0), hms, lifecycle, lubridate, magrittr, purrr,\nrlang, stringi, stringr, snakecase (>= 0.9.2), tidyselect (>=\n1.0.0), tidyr (>= 0.7.0)",
+        "Package": "jose",
+        "Type": "Package",
+        "Title": "JavaScript Object Signing and Encryption",
+        "Version": "2.0.0",
+        "Authors@R": "person(\"Jeroen\", \"Ooms\", role = c(\"aut\", \"cre\"), \n    email = \"jeroenooms@gmail.com\", comment = c(ORCID = \"0000-0002-4035-0289\"))",
+        "Description": "Read and write JSON Web Keys (JWK, rfc7517), generate and verify JSON\n    Web Signatures (JWS, rfc7515) and encode/decode JSON Web Tokens (JWT, rfc7519)\n    <https://datatracker.ietf.org/wg/jose/documents/>. These standards provide \n    modern signing and encryption formats that are natively supported by browsers\n    via the JavaScript WebCryptoAPI <https://www.w3.org/TR/webcrypto/#jose>, \n    and used by services like OAuth 2.0, LetsEncrypt, and Github Apps.",
         "License": "MIT + file LICENSE",
-        "RoxygenNote": "7.2.3",
-        "Suggests": "dbplyr, knitr, rmarkdown, RSQLite, sf, testthat (>= 3.0.0),\ntibble, tidygraph",
+        "URL": "https://r-lib.r-universe.dev/jose",
+        "BugReports": "https://github.com/r-lib/jose/issues",
+        "Depends": "openssl (>= 1.2.1)",
+        "Imports": "jsonlite",
+        "RoxygenNote": "7.3.3.9000",
         "VignetteBuilder": "knitr",
+        "Suggests": "spelling, testthat, knitr, rmarkdown",
         "Encoding": "UTF-8",
-        "Config/testthat/edition": "3",
+        "Language": "en-US",
         "NeedsCompilation": "no",
-        "Packaged": "2024-12-22 15:53:13 UTC; sam",
-        "Author": "Sam Firke [aut, cre],\n  Bill Denney [ctb],\n  Chris Haid [ctb],\n  Ryan Knight [ctb],\n  Malte Grosser [ctb],\n  Jonathan Zadra [ctb]",
-        "Maintainer": "Sam Firke <samuel.firke@gmail.com>",
+        "Packaged": "2026-04-21 21:15:42 UTC; jeroen",
+        "Author": "Jeroen Ooms [aut, cre] (ORCID: <https://orcid.org/0000-0002-4035-0289>)",
+        "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
         "Repository": "RSPM",
-        "Date/Publication": "2024-12-22 16:30:01 UTC",
-        "Built": "R 4.6.0; ; 2026-04-24 19:09:08 UTC; windows",
+        "Date/Publication": "2026-04-22 06:40:03 UTC",
+        "Built": "R 4.6.0; ; 2026-04-23 23:02:35 UTC; windows",
         "RemoteType": "standard",
-        "RemoteRef": "janitor",
-        "RemotePkgRef": "janitor",
+        "RemoteRef": "jose",
+        "RemotePkgRef": "jose",
         "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
         "RemoteReposName": "P3M",
         "RemotePkgPlatform": "x86_64-w64-mingw32",
-        "RemoteSha": "2.2.1"
+        "RemoteSha": "2.0.0"
       }
     },
     "jquerylib": {
@@ -3560,41 +3504,6 @@
         "RemoteSha": "1.14.0"
       }
     },
-    "snakecase": {
-      "Source": "CRAN",
-      "Repository": "https://packagemanager.posit.co/cran/latest",
-      "description": {
-        "Package": "snakecase",
-        "Version": "0.11.1",
-        "Date": "2023-08-27",
-        "Title": "Convert Strings into any Case",
-        "Description": "A consistent, flexible and easy to use tool to parse and convert strings into cases like snake or camel among others.",
-        "Authors@R": "c(\n    person(\"Malte\", \"Grosser\", , \"malte.grosser@gmail.com\", role = c(\"aut\", \"cre\")))",
-        "Maintainer": "Malte Grosser <malte.grosser@gmail.com>",
-        "Depends": "R (>= 3.2)",
-        "Imports": "stringr, stringi",
-        "Suggests": "testthat, covr, tibble, purrrlyr, knitr, rmarkdown, magrittr",
-        "URL": "https://github.com/Tazinho/snakecase",
-        "BugReports": "https://github.com/Tazinho/snakecase/issues",
-        "Encoding": "UTF-8",
-        "License": "GPL-3",
-        "RoxygenNote": "6.1.1",
-        "VignetteBuilder": "knitr",
-        "NeedsCompilation": "no",
-        "Packaged": "2023-08-27 20:30:20 UTC; malte",
-        "Author": "Malte Grosser [aut, cre]",
-        "Repository": "RSPM",
-        "Date/Publication": "2023-08-27 22:50:09 UTC",
-        "Built": "R 4.6.0; ; 2026-04-24 18:21:26 UTC; windows",
-        "RemoteType": "standard",
-        "RemoteRef": "snakecase",
-        "RemotePkgRef": "snakecase",
-        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
-        "RemoteReposName": "P3M",
-        "RemotePkgPlatform": "x86_64-w64-mingw32",
-        "RemoteSha": "0.11.1"
-      }
-    },
     "sourcetools": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -4302,35 +4211,6 @@
         "RemoteSha": "1.7.1"
       }
     },
-    "websocket": {
-      "Source": "P3M",
-      "Repository": "https://packagemanager.posit.co/cran/latest",
-      "description": {
-        "Package": "websocket",
-        "Version": "1.4.4",
-        "Title": "'WebSocket' Client Library",
-        "Description": "Provides a 'WebSocket' client interface for R.\n    'WebSocket' is a protocol for low-overhead real-time communication:\n    <https://en.wikipedia.org/wiki/WebSocket>.",
-        "Authors@R": "c(\n    person(\"Winston\", \"Chang\", role = c(\"aut\", \"cre\"), email = \"winston@posit.co\"),\n    person(\"Joe\", \"Cheng\", role = \"aut\", email = \"joe@posit.co\"),\n    person(\"Alan\", \"Dipert\", role = \"aut\"),\n    person(\"Barbara\", \"Borges\", role = \"aut\"),\n    person(family = \"Posit, PBC\", role = \"cph\"),\n    person(\"Peter\", \"Thorson\", role = c(\"ctb\", \"cph\"), comment = \"WebSocket++ library\"),\n    person(\"René\", \"Nyffenegger\", role = c(\"ctb\", \"cph\"), comment = \"Base 64 library\"),\n    person(\"Micael\", \"Hildenborg\", role = c(\"ctb\", \"cph\"), comment = \"SHA1 library\"),\n    person(family = \"Aladdin Enterprises\", role = \"cph\", comment = \"MD5 library\"),\n    person(\"Bjoern\", \"Hoehrmann\", role = c(\"ctb\", \"cph\"), comment = \"UTF8 Validation library\"))",
-        "License": "GPL-2",
-        "Encoding": "UTF-8",
-        "ByteCompile": "true",
-        "Imports": "R6, later (>= 1.2.0)",
-        "LinkingTo": "cpp11, AsioHeaders, later",
-        "BugReports": "https://github.com/rstudio/websocket/issues",
-        "SystemRequirements": "GNU make, OpenSSL >= 1.0.2",
-        "RoxygenNote": "7.3.2",
-        "Suggests": "httpuv, testthat, knitr, rmarkdown",
-        "VignetteBuilder": "knitr",
-        "NeedsCompilation": "yes",
-        "Packaged": "2025-04-09 10:46:21 UTC; cg334",
-        "Author": "Winston Chang [aut, cre],\n  Joe Cheng [aut],\n  Alan Dipert [aut],\n  Barbara Borges [aut],\n  Posit, PBC [cph],\n  Peter Thorson [ctb, cph] (WebSocket++ library),\n  René Nyffenegger [ctb, cph] (Base 64 library),\n  Micael Hildenborg [ctb, cph] (SHA1 library),\n  Aladdin Enterprises [cph] (MD5 library),\n  Bjoern Hoehrmann [ctb, cph] (UTF8 Validation library)",
-        "Maintainer": "Winston Chang <winston@posit.co>",
-        "Repository": "RSPM",
-        "Date/Publication": "2025-04-10 09:00:02 UTC",
-        "Built": "R 4.6.0; x86_64-w64-mingw32; 2026-07-06 15:43:40 UTC; windows",
-        "Archs": "x64"
-      }
-    },
     "withr": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -4511,51 +4391,23 @@
         "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "2.3.12"
       }
-    },
-    "zip": {
-      "Source": "P3M",
-      "Repository": "https://packagemanager.posit.co/cran/latest",
-      "description": {
-        "Package": "zip",
-        "Title": "Cross-Platform 'zip' Compression",
-        "Version": "3.0.1",
-        "Authors@R": "c(\n    person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Kuba\", \"Podgórski\", role = \"ctb\"),\n    person(\"Rich\", \"Geldreich\", role = \"ctb\"),\n    person(\"Arm Limited\", role = c(\"ctb\", \"cph\"),\n           comment = \"bundled Mbed TLS crypto subset in src/mbedtls/ (Apache-2.0)\"),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"),\n           comment = c(ROR = \"03wc8by49\"))\n  )",
-        "Description": "Cross-Platform 'zip' Compression Library. A replacement for\n    the 'zip' function, that does not require any additional external\n    tools on any platform.",
-        "License": "MIT + file LICENSE",
-        "URL": "https://github.com/r-lib/zip, https://r-lib.github.io/zip/",
-        "BugReports": "https://github.com/r-lib/zip/issues",
-        "LinkingTo": "cli",
-        "Suggests": "callr, cli, curl, pillar, processx, R6, testthat, webfakes,\nwithr",
-        "Config/Needs/website": "tidyverse/tidytemplate",
-        "Config/testthat/edition": "3",
-        "Config/testthat/parallel": "true",
-        "Config/testthat/start-first": "large-files, http",
-        "Config/usethis/last-upkeep": "2025-05-07",
-        "Encoding": "UTF-8",
-        "Config/roxygen2/version": "8.0.0",
-        "NeedsCompilation": "yes",
-        "Packaged": "2026-07-13 07:41:12 UTC; gaborcsardi",
-        "Author": "Gábor Csárdi [aut, cre],\n  Kuba Podgórski [ctb],\n  Rich Geldreich [ctb],\n  Arm Limited [ctb, cph] (bundled Mbed TLS crypto subset in src/mbedtls/\n    (Apache-2.0)),\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
-        "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
-        "Repository": "RSPM",
-        "Date/Publication": "2026-07-13 10:00:02 UTC",
-        "Built": "R 4.6.0; x86_64-w64-mingw32; 2026-07-14 05:33:16 UTC; windows",
-        "Archs": "x64"
-      }
     }
   },
   "files": {
     ".dockerignore": {
-      "checksum": "fea33ba158cd4e789ff387277351b3dc"
+      "checksum": "87372a0b0dff93f42ce1b62b72c8603f"
+    },
+    ".enable_banking_session.rds": {
+      "checksum": "df8414951264814ea508cc63c1519af2"
     },
     ".github/workflows/deploy.yml": {
       "checksum": "dce5ef27fb2a7e623c9530a9631bd9d5"
     },
     ".Renviron": {
-      "checksum": "1c113563a8c77fa0aeeecd7bbc6afe2e"
+      "checksum": "108f74dfbd43a79d8e7cceb2c005d715"
     },
     ".Rprofile": {
-      "checksum": "8538a5b5cdf43efad31c4597b79b0cdd"
+      "checksum": "952010ca63869f28b2240b23fdb818e0"
     },
     ".vscode/settings.json": {
       "checksum": "9c902fbf96f638d0ebb32971cca47d3f"
@@ -4563,17 +4415,29 @@
     "__pycache__/scarica_excel.cpython-314.pyc": {
       "checksum": "5bb78909315aa8e2a65701c3ffd67056"
     },
+    "a8c8ff29-b271-4126-814b-c24df3ca5cb5.pem": {
+      "checksum": "b19c6a4652b02a51e2be6c2cdaec5220"
+    },
     "app.R": {
-      "checksum": "5828ec5a1e6b2798621126ef832799df"
+      "checksum": "cf764810fb632ce1982f728ffb27d579"
     },
     "appunti.R": {
       "checksum": "e377a23be4bb7878db88b03b3ae5607d"
     },
+    "ARCHITETTURA.md": {
+      "checksum": "6a3e90dcb44f4acf13782d466ef11282"
+    },
+    "autorizza.R": {
+      "checksum": "1b906d8f424c77a61730ed928a75a728"
+    },
     "azure-setup.sh": {
-      "checksum": "51a839d0ce1d6ff2c13aa7a822c11b81"
+      "checksum": "74dbc2800399aae62a95f6ccb30af284"
+    },
+    "azure-update-job.sh": {
+      "checksum": "d92b69a031bdb3cd52dab7451047f86e"
     },
     "Dockerfile": {
-      "checksum": "e72913443f485a4c4755129e663b5e8f"
+      "checksum": "98b6137ed2108f49624f3b517309c97a"
     },
     "docs/env-variables.md": {
       "checksum": "cf03bfabe49db60165411e2e660c2dfd"
@@ -4587,134 +4451,116 @@
     "logs/.gitkeep": {
       "checksum": "68b329da9893e34099c7d8ad5cb9c940"
     },
-    "logs/money-monitor-2026-09-16.log": {
-      "checksum": "ebb661ad7f354c882db9250091c91fd0"
+    "logs/money-monitor-2026-11-09.log": {
+      "checksum": "53a986cfbd022b7056c7f4ebf057e37f"
     },
-    "logs/money-monitor-2026-09-17.log": {
-      "checksum": "8d680d69a60ae27b5ee1388b8bcdb2d1"
+    "logs/money-monitor-2026-11-10.log": {
+      "checksum": "93d7e5d92eac58f6a5bf6c02c63a080f"
     },
-    "logs/money-monitor-2026-09-18.log": {
-      "checksum": "062359c2d15009a55a590f1701fddba2"
+    "logs/money-monitor-2026-11-11.log": {
+      "checksum": "04689b9fc2e172c1398670da3bd2bf7c"
     },
-    "logs/money-monitor-2026-09-19.log": {
-      "checksum": "68918d55795b0646f3fc2588603c6071"
+    "logs/money-monitor-2026-11-12.log": {
+      "checksum": "12fdaf1abf1b7d6d1c583aa7e91d7d36"
     },
-    "logs/money-monitor-2026-09-20.log": {
-      "checksum": "86884177c1209bcd51f84f54f20de943"
+    "logs/money-monitor-2026-11-14.log": {
+      "checksum": "de615ef6fc8fbc8e196b5d38f89dcc38"
     },
-    "logs/money-monitor-2026-09-21.log": {
-      "checksum": "5f9dda7fea062b0f9433b91e01469f57"
+    "logs/money-monitor-2026-11-15.log": {
+      "checksum": "1572869c0325e5ff8efa699019dd0b02"
     },
-    "logs/money-monitor-2026-09-22.log": {
-      "checksum": "b9aaf4c468d78d48791d513cc3e1b4f8"
+    "logs/money-monitor-2026-11-17.log": {
+      "checksum": "1006a4318f5272ec66e0a202b7436784"
     },
-    "logs/money-monitor-2026-09-23.log": {
-      "checksum": "88ede8c7541f672e60ad323e273d7e3f"
+    "logs/money-monitor-2026-11-18.log": {
+      "checksum": "3bf763e5f6752c0bf07361089f264538"
     },
-    "logs/money-monitor-2026-09-24.log": {
-      "checksum": "39fb91ec531e40097841463030b4e33d"
+    "logs/money-monitor-2026-11-19.log": {
+      "checksum": "f8396719e4745dbfcff2197f3c8aa631"
     },
-    "logs/money-monitor-2026-09-25.log": {
-      "checksum": "f45cc51aa477333b886c65cb4914b264"
+    "logs/money-monitor-2026-11-20.log": {
+      "checksum": "bff60ad2df68bfc9d080230a0ed0d276"
     },
-    "logs/money-monitor-2026-09-26.log": {
-      "checksum": "e74644d1d97ff6e2fe97fe09d6f85367"
+    "logs/money-monitor-2026-11-21.log": {
+      "checksum": "0107eb33a28a58ef454f9e16f2d810c1"
     },
-    "logs/money-monitor-2026-09-27.log": {
-      "checksum": "72f9e2f95864ecac0bb43dfb941d687b"
+    "logs/money-monitor-2026-11-22.log": {
+      "checksum": "7229fe6021c36ec367fde766aa380c1a"
     },
-    "logs/money-monitor-2026-09-28.log": {
-      "checksum": "a580d75aa937aacbf223c18da6cce62d"
+    "logs/money-monitor-2026-11-24.log": {
+      "checksum": "bccdde2b5c971b93a7d8cfbf3fabca82"
     },
-    "logs/money-monitor-2026-09-29.log": {
-      "checksum": "f0f3c26b7ae14d5328daf23c75a73941"
+    "logs/money-monitor-2026-11-25.log": {
+      "checksum": "a43d3f7d6907acf04bd9910800bd7e63"
     },
-    "logs/money-monitor-2026-09-30.log": {
-      "checksum": "7ba8fbd2207c6fba137a0c2e71e7bb73"
+    "logs/money-monitor-2026-11-26.log": {
+      "checksum": "87e944a336002c16eec8828184a746d8"
     },
-    "logs/money-monitor-2026-10-01.log": {
-      "checksum": "ec003142447ec4200a92028bbd3d9674"
+    "logs/money-monitor-2026-11-27.log": {
+      "checksum": "8b587a8908232559372e9178b41e734e"
     },
-    "logs/money-monitor-2026-10-03.log": {
-      "checksum": "543bb4c4c1901f253799f3b74f71af46"
+    "logs/money-monitor-2026-11-28.log": {
+      "checksum": "c6533ef4ce6105cc7ed8d4fab1af0186"
     },
-    "logs/money-monitor-2026-10-04.log": {
-      "checksum": "44c6785aa211e6bdc11703a1ff1ab092"
+    "logs/money-monitor-2026-11-29.log": {
+      "checksum": "23a011f5922cc1cf66a1e3529d7f4456"
     },
-    "logs/money-monitor-2026-10-05.log": {
-      "checksum": "bc030191a00b8764e9cb9c0ad937b169"
+    "logs/money-monitor-2026-12-01.log": {
+      "checksum": "6cd2d7e7d343c36aaa79e1238572e6f0"
     },
-    "logs/money-monitor-2026-10-06.log": {
-      "checksum": "7cde6f9a2cf32f16cc152a6faeeabd7b"
+    "logs/money-monitor-2026-12-02.log": {
+      "checksum": "f948c9c8592f25fa428f4eba4beb41df"
     },
-    "logs/money-monitor-2026-10-07.log": {
-      "checksum": "c753fc471fee2d4e5212f58602b75989"
+    "logs/money-monitor-2026-12-03.log": {
+      "checksum": "37eb4099f6cae9a1f465f940b03e1c7e"
     },
-    "logs/money-monitor-2026-10-08.log": {
-      "checksum": "7cf80f19df3522fdf424f8bd3e4c2dcd"
+    "logs/money-monitor-2026-12-04.log": {
+      "checksum": "bbae54d76650a61330625bc81fe69ce8"
     },
-    "logs/money-monitor-2026-10-09.log": {
-      "checksum": "a871e1d5d96d64703fe9104211e258f4"
+    "logs/money-monitor-2026-12-08.log": {
+      "checksum": "817d05d0b4fd80906bf2ec99db9d37af"
     },
-    "logs/money-monitor-2026-10-10.log": {
-      "checksum": "3ce166d7b55e05291066caee423bd92a"
-    },
-    "logs/money-monitor-2026-10-12.log": {
-      "checksum": "d80c66ef1909cf92808b136d9cbcc7db"
-    },
-    "logs/money-monitor-2026-10-13.log": {
-      "checksum": "a6da8114ad13469c1a607768cf38977e"
+    "logs/money-monitor-2026-12-09.log": {
+      "checksum": "dced446971b56f8ef6eacc9bd2639951"
     },
     "R/aggiorna_db.R": {
-      "checksum": "c3f4ccbca5de57b2351aaa74029b575d"
+      "checksum": "70a5f6d856cd0b9e2ce4c33a1baf4e57"
     },
     "R/budget_giornaliero.R": {
-      "checksum": "7d5813978b1647e0c534b5ad66adb6fd"
+      "checksum": "0d33913d50667a7b5482f3eecb210d95"
     },
     "R/budget_mensile.R": {
       "checksum": "c984d7ab6275adbdcd38a1a84dcb40b5"
     },
     "R/calcola_budgets.R": {
-      "checksum": "4eb029116f4fab3ce88f4f3e0069b791"
+      "checksum": "5f2dbd38e641681f18e5f288ace66829"
     },
     "R/db_connect.R": {
       "checksum": "8dc3980d0e2da6afba3fe2a1d77b52c8"
     },
+    "R/eb_client.R": {
+      "checksum": "4a3dddeb22b4d3b7d247464eb3d5983d"
+    },
+    "R/eb_schedule.R": {
+      "checksum": "a406870145c817b18172d7db7caa1822"
+    },
+    "R/eb_sessione.R": {
+      "checksum": "ee166a38398b0fdcf6d2bf44562eed26"
+    },
     "R/grafico_saldo.R": {
-      "checksum": "fd0794efd95640008bc1b708b58173d1"
+      "checksum": "bc559e73d35ea28373e9cf4ae01e09e6"
     },
     "R/guadagni_mese.R": {
-      "checksum": "f8a4fe42b76fc2d7954f7ae54564ab94"
-    },
-    "R/otp_polling.R": {
-      "checksum": "ffa38e779ff339b6d7009e55af3be8f3"
-    },
-    "R/scarica_excel.R": {
-      "checksum": "0a4e938a67bec0be87caac5d58bdec61"
-    },
-    "R/scarica_excel_httr2.R": {
-      "checksum": "f8d7fe534e59b110142dcb799e7185d9"
+      "checksum": "1457fd47339e88e02f455b851113f8b3"
     },
     "README.md": {
-      "checksum": "d370f173f73371ee9b468da4cfc151ed"
+      "checksum": "b20c197583218357ee34a577fbbcddbd"
     },
     "renv.lock": {
-      "checksum": "d80fb475c27cbbfede9be31aa6fd2fbe"
-    },
-    "requirements.txt": {
-      "checksum": "1f5abc985e3dff25a3a01adf9a1b7a76"
-    },
-    "run.bat": {
-      "checksum": "b3915446564cb92e6a4c29c92df649bf"
+      "checksum": "20e509e288a844a06fd5fc358a3a872c"
     },
     "run.R": {
-      "checksum": "221ded979285abbd0bb16bbbf24762af"
-    },
-    "run_silent.vbs": {
-      "checksum": "c1b753d774d7787d86be95e5ae9c997e"
-    },
-    "scarica_excel.py": {
-      "checksum": "b01ee9c6d72440ea9e04364851df8a22"
+      "checksum": "26577924e9fe53458ca1bf26a950984b"
     },
     "sql/add_budget_id.sql": {
       "checksum": "8907a8b48c3fc41f106305997e5245fd"
@@ -4725,8 +4571,8 @@
     "sql/budgets_setup.sql": {
       "checksum": "3f62650225025f470f858f5db7908774"
     },
-    "sql/otp_relay_setup.sql": {
-      "checksum": "533ae1e4700162842beff5a377c4de56"
+    "sql/enable_banking_setup.sql": {
+      "checksum": "f581a58fc3c339f94dec41506425c825"
     },
     "sql/scheduler_setup.sql": {
       "checksum": "3ebb43903678544d14d4ddbb0d670a12"
