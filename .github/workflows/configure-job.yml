@@ -1,0 +1,71 @@
+name: Configure job
+
+# Applica la configurazione del Container Apps Job (cron, secret, variabili)
+# usando il service principal di AZURE_CREDENTIALS. Equivale a
+# azure-update-job.sh, ma non richiede un login utente con MFA (Azure
+# impone l'MFA per le modifiche fatte da account utente via CLI).
+#
+# Secret GitHub necessari: AZURE_CREDENTIALS, EB_PRIVATE_KEY (contenuto
+# completo del file .pem), EB_APP_ID (opzionale: ha un default).
+
+on:
+  workflow_dispatch:
+    inputs:
+      avvia_job:
+        description: "Avvia il job subito dopo la configurazione"
+        type: boolean
+        default: true
+
+env:
+  RESOURCE_GROUP: money-monitor-rg
+  JOB_NAME: money-monitor-job
+  CRON: "0 7,11,15,19 * * *" # UTC: 08, 12, 16, 20 in inverno (CET)
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Log in to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Secret con la chiave privata
+        env:
+          EB_PRIVATE_KEY: ${{ secrets.EB_PRIVATE_KEY }}
+        run: |
+          test -n "$EB_PRIVATE_KEY" || { echo "Secret EB_PRIVATE_KEY mancante"; exit 1; }
+          # PEM su una riga con \n letterali: il codice R li riconverte in a-capo
+          PEM_ONELINE="$(printf '%s\n' "$EB_PRIVATE_KEY" | awk '{printf "%s\\n", $0}')"
+          az containerapp job secret set \
+            --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
+            --secrets "eb-private-key=${PEM_ONELINE}"
+
+      - name: Cron, retry e variabili d'ambiente
+        env:
+          EB_APP_ID: ${{ secrets.EB_APP_ID }}
+        run: |
+          EB_APP_ID="${EB_APP_ID:-a8c8ff29-b271-4126-814b-c24df3ca5cb5}"
+          az containerapp job update \
+            --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
+            --cron-expression "$CRON" \
+            --replica-timeout 600 \
+            --replica-retry-limit 0 \
+            --set-env-vars \
+                "EB_PRIVATE_KEY=secretref:eb-private-key" \
+                "EB_APP_ID=${EB_APP_ID}" \
+            --remove-env-vars \
+                BBVA_USER BBVA_PASSWORD BBVA_CUSTOMER_ID BBVA_ACCOUNT_ID
+
+      - name: Rimuovi i vecchi secret BBVA
+        run: |
+          az containerapp job secret remove \
+            --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP" \
+            --secret-names bbva-user bbva-password bbva-customer-id bbva-account-id
+
+      - name: Avvia il job
+        if: ${{ inputs.avvia_job }}
+        run: |
+          az containerapp job start \
+            --name "$JOB_NAME" --resource-group "$RESOURCE_GROUP"
