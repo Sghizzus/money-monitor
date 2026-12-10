@@ -10,21 +10,6 @@ library(lubridate)
 library(tidyr)
 library(DT)
 
-source("R/db_connect.R")
-source("R/guadagni_mese.R")
-source("R/calcola_budgets.R")
-source("R/budgets_storico.R")
-source("R/consuntivo_budget.R")
-source("R/rimborsi.R")
-source("R/budget_giornaliero.R")
-source("R/budget_extra.R")
-source("R/viaggi.R")
-source("R/sforamenti_giornalieri.R")
-source("R/achievement.R")
-source("R/grafico_saldo.R")
-source("R/grafico_mensile.R")
-source("R/eb_schedule.R")
-
 fmt_eur <- label_currency(
   prefix = "\u20ac ",
   big.mark = ".",
@@ -231,10 +216,26 @@ viaggi_ui <- card(
     ),
     toolbar(
       class = "ms-auto",
-      toolbar_input_button("btn_impostazioni_viaggi", "Impostazioni", icon = icon("gear")),
-      toolbar_input_button("btn_add_viaggio", "Aggiungi viaggio", icon = icon("plus")),
-      toolbar_input_button("btn_edit_viaggio", "Modifica viaggio", icon = icon("pencil")),
-      toolbar_input_button("btn_del_viaggio", "Elimina viaggio", icon = icon("trash"))
+      toolbar_input_button(
+        "btn_impostazioni_viaggi",
+        "Impostazioni",
+        icon = icon("gear")
+      ),
+      toolbar_input_button(
+        "btn_add_viaggio",
+        "Aggiungi viaggio",
+        icon = icon("plus")
+      ),
+      toolbar_input_button(
+        "btn_edit_viaggio",
+        "Modifica viaggio",
+        icon = icon("pencil")
+      ),
+      toolbar_input_button(
+        "btn_del_viaggio",
+        "Elimina viaggio",
+        icon = icon("trash")
+      )
     )
   ),
   uiOutput("viaggi_nav")
@@ -251,8 +252,16 @@ viaggio_dettaglio_ui <- card(
     ),
     toolbar(
       class = "ms-auto",
-      toolbar_input_button("btn_add_spesa_viaggio", "Aggiungi spesa manuale", icon = icon("plus")),
-      toolbar_input_button("btn_del_spesa_viaggio", "Elimina spesa manuale", icon = icon("trash"))
+      toolbar_input_button(
+        "btn_add_spesa_viaggio",
+        "Aggiungi spesa manuale",
+        icon = icon("plus")
+      ),
+      toolbar_input_button(
+        "btn_del_spesa_viaggio",
+        "Elimina spesa manuale",
+        icon = icon("trash")
+      )
     )
   ),
   uiOutput("dettaglio_viaggio")
@@ -890,7 +899,12 @@ server <- function(input, output, session) {
       navset_pill_list,
       c(
         panels,
-        list(id = "viaggio_nav", selected = sel, well = FALSE, widths = c(12, 12))
+        list(
+          id = "viaggio_nav",
+          selected = sel,
+          well = FALSE,
+          widths = c(12, 12)
+        )
       )
     )
   })
@@ -910,7 +924,11 @@ server <- function(input, output, session) {
       ),
       footer = tagList(
         modalButton("Annulla"),
-        actionButton("btn_salva_impostazioni_viaggi", "Salva", class = "btn-primary")
+        actionButton(
+          "btn_salva_impostazioni_viaggi",
+          "Salva",
+          class = "btn-primary"
+        )
       )
     ))
   })
