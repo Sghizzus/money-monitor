@@ -205,94 +205,126 @@ budget_ui <- tagList(
   )
 )
 
-viaggi_ui <- card(
-  fill = FALSE,
-  card_header(
-    class = "d-flex align-items-center gap-2",
-    "Viaggi",
-    tooltip(
-      bs_icon("info-circle"),
-      "Il budget \u00e8 una percentuale del saldo attuale: in pianificazione si aggiorna col saldo, alla partenza viene congelato. A viaggio terminato non \u00e8 pi\u00f9 assegnabile ai movimenti. Non riduce la disponibilit\u00e0 del mese.",
-      placement = "right"
-    ),
-    toolbar(
-      class = "ms-auto",
-      toolbar_input_button(
-        "btn_impostazioni_viaggi",
-        "Impostazioni",
-        icon = icon("gear")
-      ),
-      toolbar_input_button(
-        "btn_add_viaggio",
-        "Aggiungi viaggio",
-        icon = icon("plus")
-      ),
-      toolbar_input_button(
-        "btn_edit_viaggio",
-        "Modifica viaggio",
-        icon = icon("pencil")
-      ),
-      toolbar_input_button(
-        "btn_del_viaggio",
-        "Elimina viaggio",
-        icon = icon("trash")
-      )
-    )
-  ),
-  uiOutput("viaggi_nav")
-)
-
-viaggio_dettaglio_ui <- navset_card_tab(
-  id = "dett_tab",
-  title = textOutput("titolo_dettaglio_viaggio", inline = TRUE),
-  wrapper = \(...) card_body(..., fillable = FALSE, fill = FALSE),
-  nav_panel(
-    "Preventivo",
-    layout_sidebar(
-      fill = FALSE,
-      fillable = FALSE,
-      sidebar = sidebar(
-        title = "Cerca un volo",
-        width = 320,
-        uiOutput("preventivo_form")
-      ),
-      uiOutput("preventivo_viaggio")
-    )
-  ),
-  nav_panel(
-    "Spese",
-    uiOutput("dettaglio_viaggio"),
+viaggi_tab_ui <- div(
+  class = "pb-4",
+  # Barra superiore: scelta del viaggio e azioni
+  tags$style(".viaggi-barra .shiny-input-container { margin-bottom: 0; }"),
+  div(
+    class = "viaggi-barra d-flex flex-wrap align-items-center gap-2 mb-3",
     div(
-      class = "d-flex align-items-center gap-2 pt-3",
+      style = "flex: 1 1 240px; max-width: 380px;",
+      uiOutput("viaggi_nav")
+    ),
+    actionButton(
+      "btn_add_viaggio",
+      "Nuovo viaggio",
+      icon = icon("plus"),
+      class = "btn-primary"
+    ),
+    div(
+      class = "ms-auto d-flex align-items-center gap-2",
       tooltip(
         bs_icon("info-circle"),
-        "Le spese manuali sono costi non presenti tra i movimenti del conto (es. un volo pagato dal conto in comune con soldi inviati da te) e si sommano alla spesa del viaggio.",
-        placement = "right"
+        "Il budget è una percentuale del saldo attuale: in pianificazione si aggiorna col saldo, alla partenza viene congelato. A viaggio terminato non è più assegnabile ai movimenti. Non riduce la disponibilità del mese.",
+        placement = "left"
       ),
-      toolbar(
-        class = "ms-auto",
-        toolbar_input_button(
-          "btn_add_spesa_viaggio",
-          "Aggiungi spesa manuale",
-          icon = icon("plus")
+      actionButton(
+        "btn_edit_viaggio",
+        "Rinomina",
+        icon = icon("pencil"),
+        class = "btn-outline-secondary"
+      ),
+      actionButton(
+        "btn_del_viaggio",
+        "Elimina",
+        icon = icon("trash"),
+        class = "btn-outline-danger"
+      ),
+      actionButton(
+        "btn_impostazioni_viaggi",
+        NULL,
+        icon = icon("gear"),
+        class = "btn-outline-secondary",
+        title = "Impostazioni dei viaggi"
+      )
+    )
+  ),
+
+  # Nessun viaggio
+  conditionalPanel(
+    condition = "!output.ha_viaggi",
+    card(
+      fill = FALSE,
+      class = "text-center py-5",
+      card_body(
+        fill = FALSE,
+        fillable = FALSE,
+        bs_icon("airplane", size = "3em", class = "text-muted mb-3"),
+        h4("Nessun viaggio"),
+        p(
+          class = "text-muted",
+          "Crea il primo viaggio per preventivare i costi e tenere sotto controllo le spese."
         ),
-        toolbar_input_button(
-          "btn_del_spesa_viaggio",
-          "Elimina spesa manuale",
-          icon = icon("trash")
+        actionButton(
+          "btn_add_viaggio_vuoto",
+          "Crea un viaggio",
+          icon = icon("plus"),
+          class = "btn-primary"
         )
       )
-    ),
-    DTOutput("tbl_voci_viaggio")
-  )
-)
+    )
+  ),
 
-viaggi_tab_ui <- layout_columns(
-  fill = FALSE,
-  class = "align-items-start",
-  col_widths = breakpoints(sm = 12, lg = c(4, 8), xl = c(3, 9)),
-  viaggi_ui,
-  viaggio_dettaglio_ui
+  # Viaggio selezionato
+  conditionalPanel(
+    condition = "output.ha_viaggi",
+    uiOutput("testata_viaggio"),
+    navset_card_tab(
+      id = "dett_tab",
+      wrapper = \(...) card_body(..., fillable = FALSE, fill = FALSE),
+      nav_panel(
+        "Preventivo",
+        layout_sidebar(
+          fill = FALSE,
+          fillable = FALSE,
+          sidebar = sidebar(
+            title = "Cerca un volo",
+            width = 320,
+            uiOutput("preventivo_form")
+          ),
+          uiOutput("preventivo_viaggio")
+        )
+      ),
+      nav_panel(
+        "Spese effettive",
+        uiOutput("dettaglio_viaggio"),
+        div(
+          class = "d-flex flex-wrap align-items-center gap-2 mb-3",
+          tooltip(
+            bs_icon("info-circle"),
+            "Le spese manuali sono costi non presenti tra i movimenti del conto (es. un volo pagato dal conto in comune con soldi inviati da te) e si sommano alla spesa del viaggio.",
+            placement = "right"
+          ),
+          div(
+            class = "ms-auto d-flex gap-2",
+            actionButton(
+              "btn_add_spesa_viaggio",
+              "Aggiungi spesa",
+              icon = icon("plus"),
+              class = "btn-outline-primary btn-sm"
+            ),
+            actionButton(
+              "btn_del_spesa_viaggio",
+              "Elimina selezionata",
+              icon = icon("trash"),
+              class = "btn-outline-danger btn-sm"
+            )
+          )
+        ),
+        DTOutput("tbl_voci_viaggio")
+      )
+    )
+  )
 )
 
 movimenti_ui <- layout_sidebar(
@@ -879,11 +911,14 @@ server <- function(input, output, session) {
     viaggi_elenco(select(viaggi_rv(), id, nome, stato))
   })
 
+  output$ha_viaggi <- reactive(nrow(viaggi_rv()) > 0)
+  outputOptions(output, "ha_viaggi", suspendWhenHidden = FALSE)
+
   output$viaggi_nav <- renderUI({
     el <- viaggi_elenco()
     req(el)
     if (nrow(el) == 0) {
-      return(p(class = "text-muted", "Nessun viaggio: aggiungine uno."))
+      return(NULL)
     }
     corrente <- isolate(viaggio_focus()) %||% isolate(input$viaggio_nav)
     isolate(viaggio_focus(NULL))
@@ -892,42 +927,12 @@ server <- function(input, output, session) {
     } else {
       as.character(el$id[1])
     }
-    icone <- c(
-      pianificazione = "calendar3",
-      partenza = "airplane",
-      terminato = "check-circle"
-    )
-    etichette <- c(
-      pianificazione = "Pianificazione",
-      partenza = "Partenza",
-      terminato = "Terminato"
-    )
-    panels <- pmap(el, \(id, nome, stato) {
-      nav_panel(
-        span(
-          class = "d-flex align-items-center gap-2",
-          nome,
-          span(
-            class = "ms-auto",
-            title = etichette[[stato]],
-            bs_icon(icone[[stato]])
-          )
-        ),
-        "",
-        value = as.character(id)
-      )
-    })
-    do.call(
-      navset_pill_list,
-      c(
-        panels,
-        list(
-          id = "viaggio_nav",
-          selected = sel,
-          well = FALSE,
-          widths = c(12, 12)
-        )
-      )
+    selectInput(
+      "viaggio_nav",
+      NULL,
+      choices = setNames(as.character(el$id), el$nome),
+      selected = sel,
+      width = "100%"
     )
   })
 
@@ -976,11 +981,40 @@ server <- function(input, output, session) {
     updateTextInput(session, "viaggio_nome", value = v$nome)
   })
 
+  observeEvent(input$btn_add_viaggio_vuoto, {
+    viaggio_editing(NULL)
+    showModal(modal_viaggio_dlg())
+    updateTextInput(session, "viaggio_nome", value = "")
+  })
+
   observeEvent(input$btn_del_viaggio, {
+    v <- viaggio_sel()
+    req(v)
+    showModal(modalDialog(
+      title = "Elimina viaggio",
+      easyClose = TRUE,
+      p(
+        "Vuoi eliminare il viaggio ",
+        strong(v$nome),
+        "? Verranno eliminati anche il preventivo e le spese manuali; i movimenti assegnati torneranno senza budget."
+      ),
+      footer = tagList(
+        modalButton("Annulla"),
+        actionButton(
+          "btn_conferma_del_viaggio",
+          "Elimina",
+          class = "btn-danger"
+        )
+      )
+    ))
+  })
+
+  observeEvent(input$btn_conferma_del_viaggio, {
     v <- viaggio_sel()
     req(v)
     # I movimenti assegnati tornano senza budget (ON DELETE SET NULL)
     dbExecute(con, "DELETE FROM viaggi WHERE id = $1", list(v$id))
+    removeModal()
     refresh(refresh() + 1)
   })
 
@@ -1042,55 +1076,82 @@ server <- function(input, output, session) {
       arrange(desc(data), desc(id))
   })
 
-  output$titolo_dettaglio_viaggio <- renderText({
+  output$testata_viaggio <- renderUI({
     v <- viaggio_sel()
-    if (is.null(v)) "Dettaglio viaggio" else paste("Dettaglio \u2014", v$nome)
+    req(v)
+    classi <- c(
+      pianificazione = "text-bg-secondary",
+      partenza = "text-bg-primary",
+      terminato = "text-bg-success"
+    )
+    etichette <- c(
+      pianificazione = "Pianificazione",
+      partenza = "Partenza",
+      terminato = "Terminato"
+    )
+    meta <- c(
+      if (!is.na(v$destinazione)) v$destinazione,
+      if (!is.na(v$data_andata)) testo_date(v$data_andata, v$data_ritorno)
+    )
+    div(
+      class = "d-flex flex-wrap align-items-center gap-3 mb-3",
+      div(
+        div(
+          class = "d-flex align-items-center gap-2",
+          h3(class = "mb-0", v$nome),
+          span(class = paste("badge", classi[[v$stato]]), etichette[[v$stato]])
+        ),
+        if (length(meta) > 0) {
+          div(class = "text-muted", paste(meta, collapse = " · "))
+        }
+      ),
+      div(
+        class = "ms-auto",
+        radioButtons(
+          "dett_stato",
+          NULL,
+          choices = c(
+            "Pianificazione" = "pianificazione",
+            "Partenza" = "partenza",
+            "Terminato" = "terminato"
+          ),
+          selected = v$stato,
+          inline = TRUE
+        )
+      )
+    )
   })
 
   output$dettaglio_viaggio <- renderUI({
     v <- viaggio_sel()
-    if (is.null(v)) {
-      return(p(class = "text-muted", "Nessun viaggio selezionato."))
-    }
+    req(v)
     eur <- function(x) {
       paste0(
-        "\u20ac ",
+        "€ ",
         formatC(x, format = "f", digits = 2, big.mark = ".", decimal.mark = ",")
       )
     }
-    tagList(
-      radioButtons(
-        "dett_stato",
-        "Stato",
-        choices = c(
-          "Pianificazione" = "pianificazione",
-          "Partenza" = "partenza",
-          "Terminato" = "terminato"
-        ),
-        selected = v$stato,
-        inline = TRUE
+    layout_column_wrap(
+      width = 1 / 3,
+      fill = FALSE,
+      class = "mb-3",
+      value_box(
+        title = "Budget",
+        value = eur(v$budget),
+        theme = "primary",
+        showcase = bs_icon("wallet2")
       ),
-      layout_column_wrap(
-        width = 1 / 3,
-        fill = FALSE,
-        value_box(
-          title = "Budget",
-          value = eur(v$budget),
-          theme = "primary",
-          showcase = bs_icon("wallet2")
-        ),
-        value_box(
-          title = "Speso",
-          value = eur(v$speso),
-          theme = "secondary",
-          showcase = bs_icon("cart")
-        ),
-        value_box(
-          title = "Disponibile",
-          value = eur(v$disponibile),
-          theme = if (v$disponibile < -0.005) "danger" else "success",
-          showcase = bs_icon("piggy-bank")
-        )
+      value_box(
+        title = "Speso",
+        value = eur(v$speso),
+        theme = "secondary",
+        showcase = bs_icon("cart")
+      ),
+      value_box(
+        title = "Disponibile",
+        value = eur(v$disponibile),
+        theme = if (v$disponibile < -0.005) "danger" else "success",
+        showcase = bs_icon("piggy-bank")
       )
     )
   })
@@ -1251,7 +1312,6 @@ server <- function(input, output, session) {
     req(v)
     p_volo <- preventivo_volo()
     totale <- sum(p_volo$importo)
-    resto <- v$disponibile - totale
 
     riepilogo <- tagList(
       layout_column_wrap(
@@ -1262,12 +1322,6 @@ server <- function(input, output, session) {
           value = fmt_eur(totale),
           theme = "secondary",
           showcase = bs_icon("calculator")
-        ),
-        value_box(
-          title = "Disponibile dopo il preventivo",
-          value = fmt_eur(resto),
-          theme = if (resto < -0.005) "danger" else "success",
-          showcase = bs_icon("piggy-bank")
         )
       ),
       if (nrow(p_volo) > 0) {
