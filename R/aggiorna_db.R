@@ -2,9 +2,14 @@ library(DBI)
 library(dplyr)
 library(purrr)
 library(jsonlite)
-library(logger)
+library(log4r)
 
 # Scrittura nel database dei dati ottenuti da Enable Banking.
+
+logger_db <- log4r::logger(
+  threshold = "INFO",
+  appenders = log4r::console_appender()
+)
 
 # Primo valore non vuoto
 primo <- function(...) {
@@ -208,15 +213,20 @@ aggiorna_db <- function(con, date_from = NULL) {
     units = "days"
   ))
   if (!is.na(giorni_rimasti) && giorni_rimasti < 7) {
-    log_warn(
-      "La sessione Enable Banking scade tra {round(giorni_rimasti, 1)} giorni: esegui autorizza.R"
+    log4r::warn(
+      logger_db,
+      paste0(
+        "La sessione Enable Banking scade tra ",
+        round(giorni_rimasti, 1),
+        " giorni: esegui autorizza.R"
+      )
     )
   }
 
   for (acc in sess$accounts) {
     uid <- acc$uid
     iban <- primo(acc$account_id$iban)
-    log_info("Conto {iban}")
+    log4r::info(logger_db, paste("Conto", iban))
 
     da <- date_from
     if (is.null(da)) {
@@ -229,17 +239,25 @@ aggiorna_db <- function(con, date_from = NULL) {
     }
 
     trans <- eb_transactions(uid, date_from = format(da))
-    log_info("Ricevuti {length(trans)} movimenti dal {format(da)}")
+    log4r::info(
+      logger_db,
+      paste("Ricevuti", length(trans), "movimenti dal", format(da))
+    )
     nuovi <- salva_movimenti(con, eb_parse_transactions(trans, uid, iban))
-    log_info("{nuovi} nuovi movimenti salvati")
+    log4r::info(logger_db, paste(nuovi, "nuovi movimenti salvati"))
 
     # I saldi non devono far fallire l'aggiornamento dei movimenti
     tryCatch(
       {
         n <- salva_saldi(con, eb_balances(uid), uid)
-        log_info("Salvati {n} saldi")
+        log4r::info(logger_db, paste("Salvati", n, "saldi"))
       },
-      error = \(e) log_warn("Saldi non aggiornati: {conditionMessage(e)}")
+      error = \(e) {
+        log4r::warn(
+          logger_db,
+          paste("Saldi non aggiornati:", conditionMessage(e))
+        )
+      }
     )
   }
 

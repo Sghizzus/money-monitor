@@ -2,7 +2,7 @@
 # Banking e li salva nel database. La pianificazione e' nel cron del job
 # (vedi azure-setup.sh), non qui. I log vanno su stdout (Log Analytics).
 
-library(logger)
+library(log4r)
 library(DBI)
 library(RPostgres)
 
@@ -22,19 +22,25 @@ main <- function() {
   on.exit(dbDisconnect(con))
 
   date_from <- Sys.getenv("EB_DATE_FROM")
-  log_info("Avvio aggiornamento...")
+  log4r::info(logger_db, "Avvio aggiornamento...")
   aggiorna_db(con, date_from = if (nzchar(date_from)) as.Date(date_from))
-  log_info("Aggiornamento completato con successo.")
+  log4r::info(logger_db, "Aggiornamento completato con successo.")
 }
 
 tryCatch(
   main(),
   eb_rate_limit = function(e) {
-    log_error("Limite giornaliero della banca raggiunto (429): {conditionMessage(e)}")
+    log4r::error(
+      logger_db,
+      paste("Limite giornaliero della banca raggiunto (429):", conditionMessage(e))
+    )
     quit(status = 1)
   },
   error = function(e) {
-    log_error("Aggiornamento fallito: {conditionMessage(e)}")
+    log4r::error(
+      logger_db,
+      paste("Aggiornamento fallito:", conditionMessage(e))
+    )
     quit(status = 1)
   }
 )
