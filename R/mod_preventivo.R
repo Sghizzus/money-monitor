@@ -78,12 +78,12 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       refresh()
       v <- viaggio_sel()
       req(v)
-      spese_per_voce(con, v$id)
+      spese_per_voce(con, v$id, v$viaggiatori)
     })
 
     # Se per la voce ci sono spese effettive, il loro totale sostituisce la stima
     # (`pagato` = TRUE); se la voce non era nel preventivo la riga viene creata.
-    con_effettivo <- function(p, voce, eff) {
+    con_effettivo <- function(p, voce, eff, n) {
       reale <- eff$importo[eff$voce == voce]
       if (length(reale) == 0) {
         return(mutate(p, pagato = rep(FALSE, nrow(p))))
@@ -91,7 +91,12 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       stima <- if (nrow(p) > 0) paste0("\nStima: ", fmt_eur(p$importo)) else ""
       tibble(
         importo = reale,
-        dettaglio = paste0("Spesa effettiva", stima),
+        dettaglio = paste0(
+          "Spesa effettiva: ",
+          fmt_eur(reale / n),
+          " a persona",
+          stima
+        ),
         link = if (nrow(p) > 0 && "link" %in% names(p)) {
           p$link
         } else {
@@ -106,13 +111,13 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       req(v)
       eff <- effettive()
       bp <- budget_previsto(saldi(), v$data_andata, perc(), speso = v$speso)
-      p_volo <- con_effettivo(volo$preventivo(), "Volo", eff)
+      p_volo <- con_effettivo(volo$preventivo(), "Volo", eff, v$viaggiatori)
       p_aer_orig <- aeroporto$preventivo()
       auto_aer <- nrow(p_aer_orig) > 0 && grepl("^Auto", p_aer_orig$dettaglio)
-      p_aer <- con_effettivo(p_aer_orig, "Aeroporto", eff)
-      p_all <- con_effettivo(alloggio$preventivo(), "Alloggio", eff)
-      p_nol <- con_effettivo(noleggio$preventivo(), "Noleggio auto", eff)
-      p_loc <- con_effettivo(in_loco$preventivo(), "In loco", eff)
+      p_aer <- con_effettivo(p_aer_orig, "Aeroporto", eff, v$viaggiatori)
+      p_all <- con_effettivo(alloggio$preventivo(), "Alloggio", eff, v$viaggiatori)
+      p_nol <- con_effettivo(noleggio$preventivo(), "Noleggio auto", eff, v$viaggiatori)
+      p_loc <- con_effettivo(in_loco$preventivo(), "In loco", eff, v$viaggiatori)
       totale <- sum(p_volo$importo) +
         sum(p_aer$importo) +
         sum(p_all$importo) +

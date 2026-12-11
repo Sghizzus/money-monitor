@@ -1,5 +1,11 @@
 #' Voci del preventivo di un viaggio
-VOCI_PREVENTIVO <- c("Volo", "Aeroporto", "Alloggio", "Noleggio auto", "In loco")
+VOCI_PREVENTIVO <- c(
+  "Volo",
+  "Aeroporto",
+  "Alloggio",
+  "Noleggio auto",
+  "In loco"
+)
 
 #' Rimuove una voce dal preventivo di un viaggio
 #'
@@ -19,11 +25,15 @@ rimuovi_voce_preventivo <- function(con, viaggio_id, voce) {
 #'
 #' Somma, per voce, i movimenti del conto (non ignorati) e le spese manuali
 #' con `preventivo_voce` valorizzato. Gli importi sono costi (positivi).
+#' Ogni spesa e' considerata la quota personale di chi la ha sostenuta, quindi
+#' il totale della voce e' moltiplicato per i viaggiatori (le voci del
+#' preventivo sono totali del gruppo).
 #'
 #' @param con Pool di connessioni al database ([db_connect()]).
 #' @param viaggio_id Id del viaggio.
+#' @param viaggiatori Numero di viaggiatori del viaggio (default 1).
 #' @return Tibble con `voce` e `importo` (totale del gruppo).
-spese_per_voce <- function(con, viaggio_id) {
+spese_per_voce <- function(con, viaggio_id, viaggiatori = 1) {
   dbGetQuery(
     con,
     "SELECT preventivo_voce AS voce, SUM(-importo)::float8 AS importo
@@ -38,7 +48,7 @@ spese_per_voce <- function(con, viaggio_id) {
     params = list(viaggio_id)
   ) |>
     as_tibble() |>
-    summarise(importo = sum(importo), .by = voce)
+    summarise(importo = sum(importo) * viaggiatori, .by = voce)
 }
 
 #' Associa una spesa effettiva a una voce del preventivo

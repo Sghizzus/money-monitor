@@ -142,8 +142,9 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - Spese effettive e preventivo (`R/preventivo_dati.R`, `sql/preventivo_voce.sql`): colonna
   `preventivo_voce` su `movimenti` e `viaggi_spese`, impostata dal select "Voce del
   preventivo" nella tabella delle spese del viaggio (e nel modale della spesa manuale, per
-  prenotazioni non ancora addebitate). Se una voce ha spese associate, il loro totale (di
-  gruppo, `spese_per_voce()`) sostituisce la stima nel riepilogo, con badge "Pagato" e senza
+  prenotazioni non ancora addebitate). Le spese associate sono la quota personale: il loro
+  totale x viaggiatori (`spese_per_voce()`) sostituisce la stima, mentre il budget previsto
+  somma solo il denaro realmente uscito. Se una voce ha spese associate, la stima nel riepilogo, con badge "Pagato" e senza
   pulsante di rimozione; la stima resta indicata nel dettaglio.
 - Se il preventivo per viaggiatore (totale / viaggiatori) supera il budget previsto, la carta diventa rossa con un avviso
   (viaggio sconsigliato). Il budget non scende mai sotto zero. La qualita' della previsione
