@@ -1311,7 +1311,41 @@ server <- function(input, output, session) {
     v <- viaggio_sel()
     req(v)
     p_volo <- preventivo_volo()
-    totale <- sum(p_volo$importo)
+    p_aer <- preventivo_aeroporto()
+    totale <- sum(p_volo$importo) + sum(p_aer$importo)
+
+    riga <- function(icona, titolo, voce, id_rimuovi, link = NA) {
+      div(
+        class = "border rounded p-3 mb-3 d-flex align-items-center gap-3",
+        bs_icon(icona, size = "1.5em"),
+        div(
+          class = "flex-grow-1",
+          div(class = "fw-semibold", titolo),
+          lapply(
+            strsplit(voce$dettaglio, "\n", fixed = TRUE)[[1]],
+            \(r) div(class = "small text-muted", r)
+          )
+        ),
+        div(class = "fs-5 fw-bold", fmt_eur(voce$importo)),
+        if (!is.na(link)) {
+          tags$a(
+            href = link,
+            target = "_blank",
+            rel = "noopener noreferrer",
+            class = "btn btn-sm btn-outline-primary",
+            icon("up-right-from-square"),
+            "Prenota"
+          )
+        },
+        actionButton(
+          id_rimuovi,
+          NULL,
+          icon = icon("trash"),
+          class = "btn-sm btn-outline-danger",
+          title = "Rimuovi dal preventivo"
+        )
+      )
+    }
 
     riepilogo <- tagList(
       layout_column_wrap(
@@ -1325,103 +1359,170 @@ server <- function(input, output, session) {
         )
       ),
       if (nrow(p_volo) > 0) {
-        div(
-          class = "border rounded p-3 mb-3 d-flex align-items-center gap-3",
-          bs_icon("airplane", size = "1.5em"),
-          div(
-            class = "flex-grow-1",
-            div(class = "fw-semibold", "Volo"),
-            lapply(
-              strsplit(p_volo$dettaglio, "\n", fixed = TRUE)[[1]],
-              \(riga) div(class = "small text-muted", riga)
-            )
-          ),
-          div(class = "fs-5 fw-bold", fmt_eur(p_volo$importo)),
-          if (!is.na(p_volo$link)) {
-            tags$a(
-              href = p_volo$link,
-              target = "_blank",
-              rel = "noopener noreferrer",
-              class = "btn btn-sm btn-outline-primary",
-              icon("up-right-from-square"),
-              "Prenota"
-            )
-          },
-          actionButton(
-            "btn_rimuovi_volo",
-            NULL,
-            icon = icon("trash"),
-            class = "btn-sm btn-outline-danger",
-            title = "Rimuovi dal preventivo"
-          )
-        )
+        riga("airplane", "Volo", p_volo, "btn_rimuovi_volo", p_volo$link)
       } else {
         p(class = "text-muted", "Nessun volo nel preventivo.")
+      },
+      if (nrow(p_aer) > 0) {
+        riga(
+          if (grepl("^Auto", p_aer$dettaglio)) "car-front" else "train-front",
+          "Per raggiungere l'aeroporto",
+          p_aer,
+          "btn_rimuovi_aeroporto"
+        )
+      } else {
+        p(
+          class = "text-muted",
+          "Nessun costo per raggiungere l'aeroporto nel preventivo."
+        )
       }
     )
-
     tagList(riepilogo, uiOutput("voli_proposte"))
   })
 
   output$preventivo_form <- renderUI({
     v <- viaggio_sel()
     req(v)
-    tagList(
-      textInput(
-        "prev_destinazione",
-        "Destinazione",
-        value = if (is.na(v$destinazione)) "" else v$destinazione,
-        placeholder = "es. Londra"
-      ),
-      selectInput(
-        "prev_tratta",
-        "Tipo di viaggio",
-        choices = c(
-          "Andata e ritorno" = "ar",
-          "Solo andata" = "so"
-        ),
-        selected = isolate(input$prev_tratta) %||%
-          if (!is.na(v$data_andata) && is.na(v$data_ritorno)) "so" else "ar"
-      ),
-      dateInput(
-        "prev_andata",
-        "Andata",
-        value = v$data_andata,
-        language = "it",
-        weekstart = 1
-      ),
-      conditionalPanel(
-        condition = "input.prev_tratta == 'ar'",
-        dateInput(
-          "prev_ritorno",
-          "Ritorno",
-          value = v$data_ritorno,
-          language = "it",
-          weekstart = 1
+    accordion(
+      id = "prev_acc",
+      multiple = TRUE,
+      open = c("Volo", "Aeroporto di partenza"),
+      accordion_panel(
+        "Volo",
+        icon = bs_icon("airplane"),
+        tagList(
+          textInput(
+            "prev_destinazione",
+            "Destinazione",
+            value = if (is.na(v$destinazione)) "" else v$destinazione,
+            placeholder = "es. Londra"
+          ),
+          selectInput(
+            "prev_tratta",
+            "Tipo di viaggio",
+            choices = c(
+              "Andata e ritorno" = "ar",
+              "Solo andata" = "so"
+            ),
+            selected = isolate(input$prev_tratta) %||%
+              if (!is.na(v$data_andata) && is.na(v$data_ritorno)) "so" else "ar"
+          ),
+          dateInput(
+            "prev_andata",
+            "Andata",
+            value = v$data_andata,
+            language = "it",
+            weekstart = 1
+          ),
+          conditionalPanel(
+            condition = "input.prev_tratta == 'ar'",
+            dateInput(
+              "prev_ritorno",
+              "Ritorno",
+              value = v$data_ritorno,
+              language = "it",
+              weekstart = 1
+            )
+          ),
+          numericInput(
+            "prev_passeggeri",
+            "Passeggeri",
+            value = isolate(input$prev_passeggeri) %||% 1,
+            min = 1,
+            max = 9,
+            step = 1
+          ),
+          input_switch(
+            "prev_flessibile",
+            "Verifica date vicine",
+            value = isolate(input$prev_flessibile) %||% TRUE
+          ),
+          actionButton(
+            "btn_cerca_voli",
+            "Cerca voli",
+            icon = icon("magnifying-glass"),
+            class = "btn-primary w-100 mt-2"
+          )
         )
       ),
-      numericInput(
-        "prev_passeggeri",
-        "Passeggeri",
-        value = isolate(input$prev_passeggeri) %||% 1,
-        min = 1,
-        max = 9,
-        step = 1
-      ),
-      input_switch(
-        "prev_flessibile",
-        "Verifica date vicine",
-        value = isolate(input$prev_flessibile) %||% TRUE
-      ),
-      actionButton(
-        "btn_cerca_voli",
-        "Cerca voli",
-        icon = icon("magnifying-glass"),
-        class = "btn-primary w-100 mt-2"
+      accordion_panel(
+        "Aeroporto di partenza",
+        icon = bs_icon("signpost-split"),
+        selectInput(
+          "aer_aeroporto",
+          "Aeroporto",
+          choices = aeroporti_partenza,
+          selected = isolate(input$aer_aeroporto) %||% "MXP"
+        ),
+        selectInput(
+          "aer_modo",
+          "Come ci arrivi",
+          choices = c("In auto" = "auto", "Mezzi pubblici" = "mezzi"),
+          selected = isolate(input$aer_modo) %||% "auto"
+        ),
+        conditionalPanel(
+          condition = "input.aer_modo == 'auto'",
+          textInput(
+            "aer_indirizzo",
+            "Indirizzo di partenza",
+            value = indirizzo_partenza(con),
+            placeholder = "es. Via Roma 1, Brescia"
+          ),
+          numericInput(
+            "aer_pass_auto",
+            "Persone in auto",
+            value = isolate(input$aer_pass_auto) %||% 1,
+            min = 1,
+            max = 9,
+            step = 1
+          ),
+          numericInput(
+            "aer_parcheggio",
+            "Parcheggio in aeroporto (\u20ac totali)",
+            value = isolate(input$aer_parcheggio) %||% 0,
+            min = 0,
+            step = 0.5
+          ),
+          uiOutput("aer_info_parcheggio")
+        ),
+        conditionalPanel(
+          condition = "input.aer_modo == 'mezzi'",
+          numericInput(
+            "aer_mezzi_costo",
+            "Costo dei mezzi per tratta (\u20ac)",
+            value = isolate(input$aer_mezzi_costo) %||% 0,
+            min = 0,
+            step = 0.5
+          )
+        ),
+        actionButton(
+          "btn_calcola_aeroporto",
+          "Calcola e aggiungi",
+          icon = icon("calculator"),
+          class = "btn-primary w-100 mt-2"
+        )
       )
     )
   })
 
+  output$aer_info_parcheggio <- renderUI({
+    v <- viaggio_sel()
+    req(v, input$aer_aeroporto)
+    giorni <- if (!is.na(v$data_andata) && !is.na(v$data_ritorno)) {
+      as.integer(v$data_ritorno - v$data_andata) + 1L
+    }
+    div(
+      class = "small text-muted mb-2",
+      if (!is.null(giorni)) paste0("Giorni di sosta: ", giorni, ". "),
+      tags$a(
+        href = link_parcheggi(input$aer_aeroporto),
+        target = "_blank",
+        rel = "noopener noreferrer",
+        "Confronta i parcheggi"
+      ),
+      ". Il costo del parcheggio si divide tra le persone in auto."
+    )
+  })
   output$voli_proposte <- renderUI({
     ris <- risultati_voli()
     req(ris)
@@ -1815,6 +1916,129 @@ server <- function(input, output, session) {
     )
   })
 
+  preventivo_aeroporto <- reactive({
+    refresh()
+    v <- viaggio_sel()
+    req(v)
+    dbGetQuery(
+      con,
+      "SELECT importo::float8 AS importo, dettaglio
+       FROM viaggi_preventivi WHERE viaggio_id = $1 AND voce = 'Aeroporto'",
+      params = list(v$id)
+    )
+  })
+
+  # Quando si sceglie un volo, l'aeroporto di partenza e' quello del volo
+  observe({
+    ris <- scelta_andata()
+    req(ris, ris$origine %in% aeroporti_partenza)
+    updateSelectInput(session, "aer_aeroporto", selected = ris$origine)
+  })
+
+  observeEvent(input$btn_calcola_aeroporto, {
+    v <- viaggio_sel()
+    req(v)
+    aer <- input$aer_aeroporto
+    req(aer)
+    solo_andata <- !is.na(v$data_andata) && is.na(v$data_ritorno)
+    tratte <- if (solo_andata) 1 else 2
+    avviso <- \(msg) showNotification(msg, type = "warning")
+
+    if (identical(input$aer_modo, "mezzi")) {
+      costo <- input$aer_mezzi_costo
+      if (is.na(costo) || costo < 0) {
+        return(avviso("Indica il costo dei mezzi pubblici."))
+      }
+      importo <- costo * tratte
+      dettaglio <- paste0(
+        "Mezzi pubblici verso ",
+        aer,
+        "\n",
+        fmt_eur(costo),
+        " a tratta",
+        if (tratte == 2) " \u00d7 2 (andata e ritorno)" else " (sola andata)"
+      )
+    } else {
+      indirizzo <- trimws(input$aer_indirizzo %||% "")
+      n_auto <- input$aer_pass_auto
+      parcheggio <- if (solo_andata) 0 else input$aer_parcheggio
+      if (nchar(indirizzo) == 0) {
+        return(avviso("Indica l'indirizzo di partenza."))
+      }
+      if (is.na(n_auto) || n_auto < 1) {
+        return(avviso("Indica quante persone viaggiano in auto."))
+      }
+      if (is.na(parcheggio) || parcheggio < 0) {
+        return(avviso("Indica il costo del parcheggio (anche 0)."))
+      }
+      res <- tryCatch(
+        withProgress(message = "Calcolo il percorso (ViaMichelin)...", {
+          punto <- geocodifica_indirizzo(indirizzo)
+          if (is.null(punto)) {
+            stop("Indirizzo non riconosciuto.", call. = FALSE)
+          }
+          list(
+            punto = punto,
+            tratta = costo_tratta_auto(
+              c(lat = punto$lat, lng = punto$lng),
+              aeroporti_coordinate[[aer]]
+            )
+          )
+        }),
+        error = function(e) {
+          avviso(paste("Calcolo non riuscito:", conditionMessage(e)))
+          NULL
+        }
+      )
+      req(res)
+      t <- res$tratta
+      imposta_indirizzo_partenza(con, indirizzo)
+      carb_ped <- (t$carburante + t$pedaggi) * tratte
+      importo <- (carb_ped + parcheggio) / n_auto
+      dettaglio <- paste(
+        c(
+          paste0("Auto da ", res$punto$nome, " a ", aer),
+          paste0(
+            round(t$km),
+            " km \u00b7 carburante ",
+            fmt_eur(t$carburante),
+            " + pedaggi ",
+            fmt_eur(t$pedaggi),
+            " a tratta",
+            if (tratte == 2) " \u00d7 2" else ""
+          ),
+          if (parcheggio > 0) paste0("Parcheggio ", fmt_eur(parcheggio)),
+          if (n_auto > 1) {
+            paste0("Diviso tra ", n_auto, " persone in auto")
+          }
+        ),
+        collapse = "\n"
+      )
+    }
+
+    dbExecute(
+      con,
+      "INSERT INTO viaggi_preventivi (viaggio_id, voce, importo, dettaglio)
+       VALUES ($1, 'Aeroporto', $2, $3)
+       ON CONFLICT (viaggio_id, voce) DO UPDATE SET
+         importo = EXCLUDED.importo,
+         dettaglio = EXCLUDED.dettaglio,
+         creato_il = now()",
+      list(v$id, round(importo, 2), dettaglio)
+    )
+    refresh(refresh() + 1)
+  })
+
+  observeEvent(input$btn_rimuovi_aeroporto, {
+    v <- viaggio_sel()
+    req(v)
+    dbExecute(
+      con,
+      "DELETE FROM viaggi_preventivi WHERE viaggio_id = $1 AND voce = 'Aeroporto'",
+      list(v$id)
+    )
+    refresh(refresh() + 1)
+  })
   observeEvent(input$btn_rimuovi_volo, {
     v <- viaggio_sel()
     req(v)
