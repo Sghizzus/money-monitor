@@ -2487,7 +2487,6 @@ server <- function(input, output, session) {
       select(
         id,
         data_movimento,
-        booking_date,
         movimento,
         importo,
         note,
@@ -2601,7 +2600,6 @@ server <- function(input, output, session) {
       ) |>
       select(
         data_movimento,
-        booking_date,
         movimento,
         importo,
         note,
