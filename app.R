@@ -1312,7 +1312,8 @@ server <- function(input, output, session) {
     req(v)
     p_volo <- preventivo_volo()
     p_aer <- preventivo_aeroporto()
-    totale <- sum(p_volo$importo) + sum(p_aer$importo)
+    p_all <- preventivo_alloggio()
+    totale <- sum(p_volo$importo) + sum(p_aer$importo) + sum(p_all$importo)
 
     riga <- function(icona, titolo, voce, id_rimuovi, link = NA) {
       div(
@@ -1375,9 +1376,20 @@ server <- function(input, output, session) {
           class = "text-muted",
           "Nessun costo per raggiungere l'aeroporto nel preventivo."
         )
+      },
+      if (nrow(p_all) > 0) {
+        riga(
+          "house-door",
+          "Alloggio",
+          p_all,
+          "btn_rimuovi_alloggio",
+          p_all$link
+        )
+      } else {
+        p(class = "text-muted", "Nessun alloggio nel preventivo.")
       }
     )
-    tagList(riepilogo, uiOutput("voli_proposte"))
+    tagList(riepilogo, uiOutput("voli_proposte"), uiOutput("alloggi_proposte"))
   })
 
   output$preventivo_form <- renderUI({
@@ -1500,6 +1512,81 @@ server <- function(input, output, session) {
           "Calcola e aggiungi",
           icon = icon("calculator"),
           class = "btn-primary w-100 mt-2"
+        )
+      ),
+      accordion_panel(
+        "Alloggio",
+        icon = bs_icon("house-door"),
+        textInput(
+          "all_localita",
+          "Localit\u00e0",
+          value = isolate(input$all_localita) %||%
+            if (is.na(v$destinazione)) "" else v$destinazione,
+          placeholder = "es. Londra"
+        ),
+        dateInput(
+          "all_checkin",
+          "Check-in",
+          value = v$data_andata,
+          language = "it",
+          weekstart = 1
+        ),
+        dateInput(
+          "all_checkout",
+          "Check-out",
+          value = v$data_ritorno,
+          language = "it",
+          weekstart = 1
+        ),
+        numericInput(
+          "all_ospiti",
+          "Persone",
+          value = isolate(input$all_ospiti) %||%
+            isolate(input$aer_pass_auto) %||%
+            1,
+          min = 1,
+          max = 9,
+          step = 1
+        ),
+        selectInput(
+          "all_tipo",
+          "Tipo di struttura",
+          choices = c(
+            "Tutte" = "tutti",
+            "Hotel" = "hotel",
+            "Appartamenti" = "appartamenti"
+          ),
+          selected = isolate(input$all_tipo) %||% "tutti"
+        ),
+        selectInput(
+          "all_voto",
+          "Voto minimo",
+          choices = c(
+            "Qualsiasi" = "0",
+            "3,5+" = "3.5",
+            "4+" = "4",
+            "4,5+" = "4.5"
+          ),
+          selected = isolate(input$all_voto) %||% "0"
+        ),
+        numericInput(
+          "all_prezzo_max",
+          "Prezzo massimo del soggiorno (\u20ac, 0 = nessun limite)",
+          value = isolate(input$all_prezzo_max) %||% 0,
+          min = 0,
+          step = 50
+        ),
+        actionButton(
+          "btn_cerca_alloggi",
+          "Cerca alloggi",
+          icon = icon("magnifying-glass"),
+          class = "btn-primary w-100 mt-2"
+        ),
+        actionButton(
+          "btn_alloggio_amici",
+          "Ospiti da amici (costo zero)",
+          icon = icon("heart"),
+          class = "btn-outline-secondary w-100 mt-2"
         )
       )
     )
@@ -2039,6 +2126,264 @@ server <- function(input, output, session) {
     )
     refresh(refresh() + 1)
   })
+  # --- Alloggio ---------------------------------------------------------
+  # risultati_alloggi: list(strutture, localita, check_in, check_out, ospiti)
+  risultati_alloggi <- reactiveVal(NULL)
+  observeEvent(input$viaggio_nav, risultati_alloggi(NULL), ignoreInit = TRUE)
+
+  # Le persone dell'alloggio seguono quelle in auto verso l'aeroporto
+  observeEvent(input$aer_pass_auto, {
+    req(!is.na(input$aer_pass_auto), input$aer_pass_auto >= 1)
+    updateNumericInput(session, "all_ospiti", value = input$aer_pass_auto)
+  })
+
+  preventivo_alloggio <- reactive({
+    refresh()
+    v <- viaggio_sel()
+    req(v)
+    dbGetQuery(
+      con,
+      "SELECT importo::float8 AS importo, dettaglio, link
+       FROM viaggi_preventivi WHERE viaggio_id = $1 AND voce = 'Alloggio'",
+      params = list(v$id)
+    )
+  })
+
+  salva_alloggio <- function(v, importo, dettaglio, link = NA_character_) {
+    dbExecute(
+      con,
+      "INSERT INTO viaggi_preventivi (viaggio_id, voce, importo, dettaglio, link)
+       VALUES ($1, 'Alloggio', $2, $3, $4)
+       ON CONFLICT (viaggio_id, voce) DO UPDATE SET
+         importo = EXCLUDED.importo,
+         dettaglio = EXCLUDED.dettaglio,
+         link = EXCLUDED.link,
+         creato_il = now()",
+      list(v$id, round(importo, 2), dettaglio, link)
+    )
+    risultati_alloggi(NULL)
+    refresh(refresh() + 1)
+  }
+
+  observeEvent(input$btn_alloggio_amici, {
+    v <- viaggio_sel()
+    req(v)
+    salva_alloggio(v, 0, "Ospiti da amici")
+    showNotification("Alloggio a costo zero aggiunto.", type = "message")
+  })
+
+  observeEvent(input$btn_cerca_alloggi, {
+    v <- viaggio_sel()
+    req(v)
+    localita <- trimws(input$all_localita %||% "")
+    check_in <- as.Date(input$all_checkin %||% NA)
+    check_out <- as.Date(input$all_checkout %||% NA)
+    ospiti <- input$all_ospiti
+    avviso <- \(msg) showNotification(msg, type = "warning")
+    if (nchar(localita) == 0) {
+      return(avviso("Indica la localit\u00e0."))
+    }
+    if (is.na(check_in) || is.na(check_out)) {
+      return(avviso("Indica check-in e check-out."))
+    }
+    if (check_in < today()) {
+      return(avviso("Il check-in \u00e8 nel passato."))
+    }
+    if (check_out <= check_in) {
+      return(avviso("Il check-out deve essere successivo al check-in."))
+    }
+    if (is.na(ospiti) || ospiti < 1) {
+      return(avviso("Indica per quante persone serve l'alloggio."))
+    }
+    strutture <- tryCatch(
+      withProgress(
+        message = "Cerco gli alloggi...",
+        cerca_alloggi(
+          localita,
+          check_in,
+          check_out,
+          ospiti,
+          tipo = input$all_tipo %||% "tutti",
+          voto_min = as.numeric(input$all_voto %||% 0),
+          prezzo_max = input$all_prezzo_max
+        )
+      ),
+      error = function(e) {
+        showNotification(
+          paste("Ricerca non riuscita:", conditionMessage(e)),
+          type = "error"
+        )
+        NULL
+      }
+    )
+    req(strutture)
+    log_quota_voli("Alloggi cercati")
+    if (nrow(strutture) == 0) {
+      avviso("Nessun alloggio trovato con questi filtri.")
+    }
+    risultati_alloggi(list(
+      strutture = strutture,
+      localita = localita,
+      check_in = check_in,
+      check_out = check_out,
+      ospiti = ospiti
+    ))
+  })
+
+  output$alloggi_proposte <- renderUI({
+    ris <- risultati_alloggi()
+    req(ris)
+    s <- ris$strutture
+    notti <- as.integer(ris$check_out - ris$check_in)
+    tagList(
+      h6(
+        class = "mt-3",
+        sprintf(
+          "Alloggi consigliati \u00b7 %d %s, %d %s",
+          notti,
+          if (notti == 1) "notte" else "notti",
+          ris$ospiti,
+          if (ris$ospiti == 1) "persona" else "persone"
+        )
+      ),
+      if (nrow(s) == 0) {
+        p(class = "text-muted", "Nessun alloggio trovato con questi filtri.")
+      } else {
+        lapply(seq_len(nrow(s)), \(i) {
+          r <- s[i, ]
+          div(
+            class = paste(
+              "border rounded p-3 mb-2 d-flex align-items-center gap-3",
+              if (i == 1) "border-success"
+            ),
+            if (!is.na(r$foto)) {
+              tags$img(
+                src = r$foto,
+                alt = r$nome,
+                width = 90,
+                height = 70,
+                style = "object-fit: cover; border-radius: 4px;"
+              )
+            },
+            div(
+              class = "flex-grow-1",
+              div(
+                class = "fw-semibold",
+                r$nome,
+                span(class = "badge text-bg-light ms-2", r$tipo),
+                if (i == 1) {
+                  span(class = "badge text-bg-success ms-1", "Miglior rapporto")
+                }
+              ),
+              div(
+                class = "small",
+                if (is.na(r$voto)) {
+                  "Nessuna recensione"
+                } else {
+                  sprintf(
+                    "%s/5 \u00b7 %s recensioni",
+                    format(r$voto, decimal.mark = ","),
+                    format(r$recensioni, big.mark = ".", decimal.mark = ",")
+                  )
+                }
+              ),
+              if (nzchar(r$info)) div(class = "small text-muted", r$info)
+            ),
+            div(
+              class = "text-end",
+              div(class = "fs-4 fw-bold lh-1", fmt_eur(r$prezzo)),
+              div(
+                class = "small text-muted mb-2",
+                paste0(fmt_eur(r$prezzo_notte), " a notte")
+              ),
+              tags$button(
+                type = "button",
+                class = "btn btn-sm btn-primary",
+                onclick = sprintf(
+                  "Shiny.setInputValue('alloggio_scelto', %d, {priority: 'event'})",
+                  i
+                ),
+                "Aggiungi"
+              )
+            )
+          )
+        })
+      }
+    )
+  })
+
+  observeEvent(input$alloggio_scelto, {
+    v <- viaggio_sel()
+    ris <- risultati_alloggi()
+    req(v, ris)
+    r <- ris$strutture[input$alloggio_scelto, ]
+    req(nrow(r) == 1)
+    notti <- as.integer(ris$check_out - ris$check_in)
+    offerta <- tryCatch(
+      withProgress(
+        message = "Cerco il link di prenotazione...",
+        link_alloggio(r, ris$localita, ris$check_in, ris$check_out, ris$ospiti)
+      ),
+      error = function(e) {
+        log4r::warn(
+          logger_voli,
+          paste("Link alloggio non ottenuto:", conditionMessage(e))
+        )
+        list(link = NA_character_, fonte = NA_character_)
+      }
+    )
+    dettaglio <- paste(
+      c(
+        paste0(r$nome, " (", tolower(r$tipo), ")"),
+        paste0(
+          format(ris$check_in, "%d/%m"),
+          " \u2192 ",
+          format(ris$check_out, "%d/%m/%Y"),
+          " \u00b7 ",
+          notti,
+          if (notti == 1) " notte" else " notti",
+          " \u00b7 ",
+          ris$ospiti,
+          if (ris$ospiti == 1) " persona" else " persone"
+        ),
+        if (!is.na(r$voto)) {
+          sprintf(
+            "Voto %s/5 (%d recensioni)",
+            format(r$voto, decimal.mark = ","),
+            r$recensioni
+          )
+        },
+        if (!is.na(offerta$fonte)) {
+          paste0("Prezzo indicativo Google Hotels \u00b7 ", offerta$fonte)
+        }
+      ),
+      collapse = "\n"
+    )
+    quota <- round(r$prezzo / ris$ospiti, 2)
+    dettaglio <- paste0(
+      dettaglio,
+      "\nTotale struttura ",
+      format(round(r$prezzo), big.mark = ".", decimal.mark = ","),
+      " \u20ac \u00f7 ",
+      ris$ospiti,
+      if (ris$ospiti == 1) " persona" else " persone"
+    )
+    salva_alloggio(v, quota, dettaglio, offerta$link)
+    showNotification("Alloggio aggiunto al preventivo.", type = "message")
+    log_quota_voli("Alloggio aggiunto al preventivo")
+  })
+
+  observeEvent(input$btn_rimuovi_alloggio, {
+    v <- viaggio_sel()
+    req(v)
+    dbExecute(
+      con,
+      "DELETE FROM viaggi_preventivi WHERE viaggio_id = $1 AND voce = 'Alloggio'",
+      list(v$id)
+    )
+    refresh(refresh() + 1)
+  })
+
   observeEvent(input$btn_rimuovi_volo, {
     v <- viaggio_sel()
     req(v)
