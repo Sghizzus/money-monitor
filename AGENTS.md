@@ -57,9 +57,14 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - Tabelle: `viaggi` (destinazione, destinazione_id, data_andata, data_ritorno, stato),
   `viaggi_spese`, `viaggi_preventivi` (viaggio_id, voce, importo, dettaglio, link,
   data_andata, data_ritorno; UNIQUE(viaggio_id, voce)). Una riga per voce.
+- Viaggiatori: `viaggi.viaggiatori` (INTEGER >= 1, default 1; `sql/viaggi_viaggiatori.sql`),
+  impostato nella testata. E' l'unico numero di persone: tutte le voci di
+  `viaggi_preventivi` sono totali del gruppo, il preventivo per viaggiatore = totale /
+  viaggiatori (nessun campo persone nei singoli pannelli).
 - Preventivo: sidebar `accordion` con pannelli **Volo**, **Aeroporto di partenza**,
   **Alloggio**; nel corpo, totale e riga per voce con "Prenota"/rimuovi.
-  Voci ancora da fare: noleggio auto, stime in loco (trasporti, attivita', cibo).
+  Pannello **Noleggio auto** (non sempre usato): vedi sotto.
+  Voci ancora da fare: stime in loco (trasporti, attivita', cibo).
 
 ### Volo (`R/voli.R`)
 - SerpApi, engine `google_flights` (non ufficiale; piano gratuito 250 ricerche/mese,
@@ -68,15 +73,16 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - Flusso: destinazione (`risolvi_destinazione`, 1 ricerca) -> andata (`cerca_voli`, con
   date vicine `cerca_voli_flessibile` ~9 ricerche in parallelo) -> ritorno
   (`cerca_voli_ritorno`) -> link itinerario. Ricerca completa ~11, senza date vicine ~3.
-- Il prezzo del volo e' il totale per tutti i passeggeri. Salvato come voce `Volo`.
+- Passeggeri = viaggiatori del viaggio. Il prezzo del volo e' il totale per tutti. Salvato come voce `Volo`.
 - `log_quota_voli()` scrive nel log le ricerche rimaste (`voli_quota()`).
 
 ### Aeroporto (`R/michelin.R`)
 - Voce `Aeroporto`. Modo auto: ViaMichelin GraphQL (`bff.viamichelin.com/graphql`,
   non documentato, serve user agent custom) per carburante + pedaggi, vignette escluse.
-  Costo = ((carburante + pedaggi) x tratte + parcheggio) / persone in auto.
+  Costo (totale per il gruppo, in auto tutti i viaggiatori) =
+  (carburante + pedaggi) x tratte + parcheggio.
   Tratte: 2 per andata e ritorno, 1 per sola andata (senza parcheggio).
-- Modo mezzi pubblici: costo per tratta inserito a mano x tratte (non diviso).
+- Modo mezzi pubblici: costo a persona per tratta inserito a mano x tratte x viaggiatori.
 - Parcheggio: inserimento manuale; `link_parcheggi()` rimanda alla pagina Parkos
   dell'aeroporto (tutti e 7 hanno la pagina). Prezzi Parkos per date: non automatizzati
   (richiederebbero un browser headless, non disponibile su Connect Cloud).
@@ -85,8 +91,7 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 ### Alloggio (`R/alloggi.R`)
 - Voce `Alloggio`. Booking.com blocca lo scraping (WAF), quindi si usa Google Hotels via
   SerpApi (`cerca_alloggi`, 1 ricerca; `link_alloggio`, 1 ricerca per il link).
-- Filtri: localita', check-in/out (default dalle date del viaggio), persone (default
-  uguale alle persone in auto verso l'aeroporto), tipo (tutte/hotel/appartamenti),
+- Filtri: localita', check-in/out (default dalle date del viaggio), tipo (tutte/hotel/appartamenti),
   voto minimo, prezzo massimo del soggiorno.
 - Si propongono 4 strutture ordinate per `(V*n + 5) / (n + 2) / P` (`punteggio_alloggio`):
   V voto Google 1-5, n recensioni (senza recensioni vale 2,5), P prezzo del soggiorno.
@@ -95,3 +100,9 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   (Booking non e' preferito); fallback: ricerca su Booking. Il prezzo salvato e' quello
   dell'elenco Google (indicativo), non quello dell'offerta scelta.
 - "Ospiti da amici" salva l'alloggio a costo zero. Salvato il totale dell'alloggio.
+
+### Noleggio auto (`R/noleggio.R`)
+- Voce `Noleggio auto`, opzionale (se non c'e' non pesa sul totale). Nessuna API gratuita
+  per i prezzi: `link_noleggio()` genera il link di ricerca Kayak (localita' e date) e il
+  costo si inserisce a mano (offerta piu' economica, assicurazione e carburante inclusi).
+- Salvato importo = costo totale per tutto il gruppo (nessuna divisione per persona).
