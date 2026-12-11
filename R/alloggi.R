@@ -115,6 +115,8 @@ cerca_alloggi <- function(
       nome = chr(s$name),
       tipo = if (identical(s$type, "vacation rental")) {
         "Appartamento"
+      } else if (length(tipo) == 1 && tipo %in% tipi_alloggio) {
+        names(tipi_alloggio)[match(tipo, tipi_alloggio)]
       } else {
         "Hotel"
       },

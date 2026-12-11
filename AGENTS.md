@@ -103,6 +103,7 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   SerpApi (`cerca_alloggi`, 1 ricerca; `link_alloggio`, 1 ricerca per il link).
 - Filtri: localita', check-in/out (default dalle date del viaggio), tipo (selezione multipla: ostelli, B&B, aparthotel, ecc. via `property_types`; "Appartamenti" e' esclusivo, `vacation_rentals`; vuoto = tutte),
   voto minimo, prezzo massimo del soggiorno.
+- Badge del tipo: Google restituisce solo hotel/vacation rental, quindi con una sola categoria selezionata il badge mostra quella, altrimenti "Hotel".
 - Si propongono 4 strutture ordinate per `(V*n + 5) / (n + 2) / P` (`punteggio_alloggio`):
   V voto Google 1-5, n recensioni (senza recensioni vale 2,5), P prezzo del soggiorno.
   Strutture senza prezzo scartate.
