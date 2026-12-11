@@ -306,12 +306,27 @@ viaggi_server <- function(id, con, refresh) {
 
     # ---- Dettaglio del viaggio selezionato ----
 
+    # Id selezionato: un reactiveVal non invalida a valle se il valore non cambia.
+    # Senza, il passaggio da "primo viaggio" (fallback) a input$viaggio_nav,
+    # appena il selectInput e' disegnato, faceva ricalcolare tutto il preventivo.
+    viaggio_id <- reactiveVal(NULL)
+    observe({
+      el <- viaggi_rv()
+      viaggio_id(
+        if (nrow(el) == 0) {
+          NULL
+        } else {
+          input$viaggio_nav %||% as.character(el$id[1])
+        }
+      )
+    })
+
     viaggio_sel <- reactive({
       el <- viaggi_rv()
-      if (nrow(el) == 0) {
+      id <- viaggio_id()
+      if (nrow(el) == 0 || is.null(id)) {
         return(NULL)
       }
-      id <- input$viaggio_nav %||% as.character(el$id[1])
       r <- el[as.character(el$id) == id, ]
       if (nrow(r) == 0) NULL else r
     })
@@ -364,7 +379,10 @@ viaggi_server <- function(id, con, refresh) {
           div(
             class = "d-flex align-items-center gap-2",
             h3(class = "mb-0", v$nome),
-            span(class = paste("badge", classi[[v$stato]]), etichette[[v$stato]])
+            span(
+              class = paste("badge", classi[[v$stato]]),
+              etichette[[v$stato]]
+            )
           ),
           if (length(meta) > 0) {
             div(class = "text-muted", paste(meta, collapse = " · "))
@@ -404,7 +422,13 @@ viaggi_server <- function(id, con, refresh) {
       eur <- function(x) {
         paste0(
           "€ ",
-          formatC(x, format = "f", digits = 2, big.mark = ".", decimal.mark = ",")
+          formatC(
+            x,
+            format = "f",
+            digits = 2,
+            big.mark = ".",
+            decimal.mark = ","
+          )
         )
       }
       layout_column_wrap(
@@ -432,7 +456,6 @@ viaggi_server <- function(id, con, refresh) {
       )
     })
 
-
     observeEvent(input$dett_viaggiatori, {
       v <- viaggio_sel()
       n <- input$dett_viaggiatori
@@ -450,7 +473,6 @@ viaggi_server <- function(id, con, refresh) {
       cambia_stato_viaggio(con, v$id, input$dett_stato)
       refresh(refresh() + 1)
     })
-
 
     output$tbl_voci_viaggio <- renderDT({
       voci_viaggio() |>
@@ -483,7 +505,12 @@ viaggi_server <- function(id, con, refresh) {
         title = "Spesa manuale",
         size = "m",
         easyClose = TRUE,
-        dateInput(ns("spesa_viaggio_data"), "Data", value = today(), language = "it"),
+        dateInput(
+          ns("spesa_viaggio_data"),
+          "Data",
+          value = today(),
+          language = "it"
+        ),
         textInput(ns("spesa_viaggio_desc"), "Descrizione"),
         numericInput(
           ns("spesa_viaggio_importo"),
@@ -493,7 +520,11 @@ viaggi_server <- function(id, con, refresh) {
         ),
         footer = tagList(
           modalButton("Annulla"),
-          actionButton(ns("btn_salva_spesa_viaggio"), "Salva", class = "btn-primary")
+          actionButton(
+            ns("btn_salva_spesa_viaggio"),
+            "Salva",
+            class = "btn-primary"
+          )
         )
       ))
     })
