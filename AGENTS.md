@@ -17,6 +17,18 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   (non `logger`).
 - Tenere aggiornato questo file con la logica e le funzionalita' dell'app.
 
+## Accesso (R/auth.R, R/pagina_accesso.R, sql/utenti.sql)
+- Login Microsoft Entra ID con AzureAuth (authorization code scambiato lato server, `use_cache = FALSE`,
+  scope `openid profile email`). Env: `AZURE_APP_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT` (default
+  `common`), `APP_URL` (URL esatto del redirect URI; in locale `http://localhost:8100`).
+- `ui.R` e' `function(request)`: senza `?code` pagina di accesso, con `?code` la navbar. `server.R`
+  verifica lo `state` firmato (HMAC, prefisso `ms:`, scade in 10 min), identifica l'utente e avvia i moduli
+  solo se `stato = 'attivo'`; altrimenti rimanda all'accesso o mostra "Account in attesa".
+- Tabella `utenti` (identita' = `tid` + `sub`; stato onboarding/attivo/sospeso). Registrazione aperta con
+  limite di 5 nuovi account all'ora; i nuovi utenti si attivano a mano (`UPDATE utenti SET stato='attivo'`).
+- Piano completo (fasi 2 e 3: conti per utente, annotazioni per utente, onboarding, chiavi API proprie):
+  `~/.posit/assistant/plans/2026-12-11-1921-autenticazione-e-conti-per-utente.md`. Per ora i dati sono ancora globali.
+
 ## Struttura dell'app (4 schede, ciascuna un modulo Shiny)
 - Codice organizzato come `global.R` (pacchetti), `ui.R`, `server.R` (solo collegamento
   dei moduli) e tutto il resto in `R/`. Ogni scheda e' un modulo (`xxx_ui(id)` +
