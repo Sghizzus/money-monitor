@@ -2489,7 +2489,6 @@ server <- function(input, output, session) {
         data_movimento,
         movimento,
         importo,
-        note,
         budget_id,
         viaggio_id,
         ignora
@@ -2602,7 +2601,6 @@ server <- function(input, output, session) {
         data_movimento,
         movimento,
         importo,
-        note,
         budget
       ) |>
       datatable(

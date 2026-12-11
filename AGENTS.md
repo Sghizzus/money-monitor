@@ -25,7 +25,7 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
    `budget_mensile.R`), accantonamenti.
 3. **Viaggi**: vedi sotto.
 4. **Movimenti**: tabella DT dei movimenti per anno/mese. Colonne: data_movimento,
-   movimento, importo, note, budget (select per assegnare un budget o un viaggio).
+   movimento, importo, budget (select per assegnare un budget o un viaggio).
    `booking_date` e' stata tolta dalla vista.
 
 ## Dati e movimenti
