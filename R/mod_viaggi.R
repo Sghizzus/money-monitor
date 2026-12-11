@@ -339,7 +339,7 @@ viaggi_server <- function(id, con, refresh) {
       effettivi <- dbGetQuery(
         con,
         "SELECT id, data_movimento AS data, movimento AS descrizione,
-                -importo::float8 AS importo
+                -importo::float8 AS importo, preventivo_voce
          FROM movimenti
          WHERE viaggio_id = $1 AND NOT ignora",
         params = list(v$id)
@@ -347,7 +347,7 @@ viaggi_server <- function(id, con, refresh) {
         mutate(origine = "Conto")
       manuali <- dbGetQuery(
         con,
-        "SELECT id, data, descrizione, importo::float8 AS importo
+        "SELECT id, data, descrizione, importo::float8 AS importo, preventivo_voce
          FROM viaggi_spese WHERE viaggio_id = $1",
         params = list(v$id)
       ) |>
@@ -475,19 +475,65 @@ viaggi_server <- function(id, con, refresh) {
     })
 
     output$tbl_voci_viaggio <- renderDT({
+      # <select> per associare la spesa a una voce del preventivo
+      select_voce <- function(origine, id, corrente) {
+        opts <- paste0(
+          sprintf(
+            '<option value=""%s>\u2014</option>',
+            if (is.na(corrente)) " selected" else ""
+          ),
+          paste(
+            sprintf(
+              '<option value="%s"%s>%s</option>',
+              VOCI_PREVENTIVO,
+              if_else(
+                !is.na(corrente) & VOCI_PREVENTIVO == corrente,
+                " selected",
+                ""
+              ),
+              VOCI_PREVENTIVO
+            ),
+            collapse = ""
+          )
+        )
+        sprintf(
+          '<select class="voce-sel form-select form-select-sm" data-origine="%s" data-id="%s" style="min-width:130px">%s</select>',
+          origine,
+          format(id, scientific = FALSE, trim = TRUE),
+          opts
+        )
+      }
+
       voci_viaggio() |>
+        mutate(
+          Voce = pmap_chr(list(origine, id, preventivo_voce), select_voce)
+        ) |>
         transmute(
           Data = data,
           Descrizione = descrizione,
           Origine = origine,
-          Importo = importo
+          Importo = importo,
+          `Voce del preventivo` = Voce
         ) |>
         datatable(
           rownames = FALSE,
           selection = "single",
           fillContainer = FALSE,
+          escape = c("Data", "Descrizione", "Origine", "Importo"),
           options = list(dom = "t", pageLength = 100, ordering = FALSE),
-          class = "compact stripe"
+          class = "compact stripe",
+          callback = JS(sprintf(
+            "
+            table.on('change', '.voce-sel', function() {
+              Shiny.setInputValue('%s', {
+                origine: $(this).data('origine'),
+                id: parseInt($(this).data('id')),
+                voce: $(this).val()
+              }, {priority: 'event'});
+            });
+          ",
+            ns("assegna_voce")
+          ))
         ) |>
         formatCurrency(
           columns = "Importo",
@@ -512,6 +558,11 @@ viaggi_server <- function(id, con, refresh) {
           language = "it"
         ),
         textInput(ns("spesa_viaggio_desc"), "Descrizione"),
+        selectInput(
+          ns("spesa_viaggio_voce"),
+          "Voce del preventivo (opzionale)",
+          choices = c("Nessuna" = "", VOCI_PREVENTIVO)
+        ),
         numericInput(
           ns("spesa_viaggio_importo"),
           "Importo (\u20ac, negativo per un rimborso)",
@@ -535,11 +586,27 @@ viaggi_server <- function(id, con, refresh) {
       req(v, nchar(desc) > 0, !is.na(input$spesa_viaggio_importo))
       dbExecute(
         con,
-        "INSERT INTO viaggi_spese (viaggio_id, data, descrizione, importo)
-         VALUES ($1, $2, $3, $4)",
-        list(v$id, input$spesa_viaggio_data, desc, input$spesa_viaggio_importo)
+        "INSERT INTO viaggi_spese (viaggio_id, data, descrizione, importo, preventivo_voce)
+         VALUES ($1, $2, $3, $4, $5)",
+        list(
+          v$id,
+          input$spesa_viaggio_data,
+          desc,
+          input$spesa_viaggio_importo,
+          if (nzchar(input$spesa_viaggio_voce)) {
+            input$spesa_viaggio_voce
+          } else {
+            NA_character_
+          }
+        )
       )
       removeModal()
+      refresh(refresh() + 1)
+    })
+
+    observeEvent(input$assegna_voce, {
+      info <- input$assegna_voce
+      associa_spesa_voce(con, info$origine, info$id, info$voce)
       refresh(refresh() + 1)
     })
 

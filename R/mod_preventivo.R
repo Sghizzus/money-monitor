@@ -73,15 +73,46 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
     saldi <- reactive(saldo_giornaliero(con, mesi = 12))
     perc <- reactive(perc_viaggi(con))
 
+    # Spese effettive associate alle voci (movimenti e spese manuali)
+    effettive <- reactive({
+      refresh()
+      v <- viaggio_sel()
+      req(v)
+      spese_per_voce(con, v$id)
+    })
+
+    # Se per la voce ci sono spese effettive, il loro totale sostituisce la stima
+    # (`pagato` = TRUE); se la voce non era nel preventivo la riga viene creata.
+    con_effettivo <- function(p, voce, eff) {
+      reale <- eff$importo[eff$voce == voce]
+      if (length(reale) == 0) {
+        return(mutate(p, pagato = rep(FALSE, nrow(p))))
+      }
+      stima <- if (nrow(p) > 0) paste0("\nStima: ", fmt_eur(p$importo)) else ""
+      tibble(
+        importo = reale,
+        dettaglio = paste0("Spesa effettiva", stima),
+        link = if (nrow(p) > 0 && "link" %in% names(p)) {
+          p$link
+        } else {
+          NA_character_
+        },
+        pagato = TRUE
+      )
+    }
+
     output$riepilogo <- renderUI({
       v <- viaggio_sel()
       req(v)
-      bp <- budget_previsto(saldi(), v$data_andata, perc())
-      p_volo <- volo$preventivo()
-      p_aer <- aeroporto$preventivo()
-      p_all <- alloggio$preventivo()
-      p_nol <- noleggio$preventivo()
-      p_loc <- in_loco$preventivo()
+      eff <- effettive()
+      bp <- budget_previsto(saldi(), v$data_andata, perc(), speso = v$speso)
+      p_volo <- con_effettivo(volo$preventivo(), "Volo", eff)
+      p_aer_orig <- aeroporto$preventivo()
+      auto_aer <- nrow(p_aer_orig) > 0 && grepl("^Auto", p_aer_orig$dettaglio)
+      p_aer <- con_effettivo(p_aer_orig, "Aeroporto", eff)
+      p_all <- con_effettivo(alloggio$preventivo(), "Alloggio", eff)
+      p_nol <- con_effettivo(noleggio$preventivo(), "Noleggio auto", eff)
+      p_loc <- con_effettivo(in_loco$preventivo(), "In loco", eff)
       totale <- sum(p_volo$importo) +
         sum(p_aer$importo) +
         sum(p_all$importo) +
@@ -100,8 +131,11 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
               \(r) div(class = "small text-muted", r)
             )
           ),
+          if (isTRUE(voce$pagato)) {
+            span(class = "badge text-bg-success", "Pagato")
+          },
           div(class = "fs-5 fw-bold", fmt_eur(voce$importo)),
-          if (!is.na(link)) {
+          if (!is.na(link) && !isTRUE(voce$pagato)) {
             tags$a(
               href = link,
               target = "_blank",
@@ -111,13 +145,15 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
               "Prenota"
             )
           },
-          actionButton(
-            ns(id_rimuovi),
-            NULL,
-            icon = icon("trash"),
-            class = "btn-sm btn-outline-danger",
-            title = "Rimuovi dal preventivo"
-          )
+          if (!isTRUE(voce$pagato)) {
+            actionButton(
+              ns(id_rimuovi),
+              NULL,
+              icon = icon("trash"),
+              class = "btn-sm btn-outline-danger",
+              title = "Rimuovi dal preventivo"
+            )
+          }
         )
       }
 
@@ -160,6 +196,9 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
                 if (bp$previsione) "previsto" else "attuale",
                 " (",
                 fmt_eur(bp$saldo),
+                if (abs(bp$speso) > 0.005) {
+                  paste0(" + ", fmt_eur(bp$speso), " gia' spesi")
+                },
                 ")"
               )
             ),
@@ -180,7 +219,11 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
         },
         if (nrow(p_aer) > 0) {
           riga(
-            if (grepl("^Auto", p_aer$dettaglio)) "car-front" else "train-front",
+            if (auto_aer) {
+              "car-front"
+            } else {
+              "train-front"
+            },
             "Per raggiungere l'aeroporto",
             p_aer,
             "btn_rimuovi_aeroporto"
