@@ -1,3 +1,21 @@
+#' Indirizzo di partenza per raggiungere l'aeroporto
+#'
+#' Salvato nella tabella `impostazioni` (chiave `viaggi_indirizzo_partenza`).
+indirizzo_partenza <- function(con) {
+  v <- dbGetQuery(
+    con,
+    "SELECT valore FROM impostazioni WHERE chiave = 'viaggi_indirizzo_partenza'"
+  )$valore
+  if (length(v) == 0) "" else v
+}
+imposta_indirizzo_partenza <- function(con, indirizzo) {
+  dbExecute(
+    con,
+    "INSERT INTO impostazioni (chiave, valore) VALUES ('viaggi_indirizzo_partenza', $1)
+     ON CONFLICT (chiave) DO UPDATE SET valore = EXCLUDED.valore",
+    list(indirizzo)
+  )
+}
 #' Percentuale del saldo destinata ai viaggi
 #'
 #' Impostazione predefinita (tabella `impostazioni`, chiave
