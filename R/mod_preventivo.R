@@ -1,0 +1,183 @@
+# Modulo: preventivo del viaggio (riepilogo e sottomoduli delle voci).
+
+#' UI del preventivo di un viaggio
+#'
+#' Sidebar con l'accordion dei pannelli di inserimento (Volo, Aeroporto,
+#' Alloggio, Noleggio auto) e, nel corpo, il riepilogo del preventivo seguito
+#' dalle proposte di voli e alloggi.
+#'
+#' @param id Id del modulo (namespace).
+#' @return Un [bslib::layout_sidebar()].
+preventivo_ui <- function(id) {
+  ns <- NS(id)
+
+  layout_sidebar(
+    fill = FALSE,
+    fillable = FALSE,
+    sidebar = sidebar(
+      title = "Voci del preventivo",
+      width = 320,
+      accordion(
+        id = ns("voci"),
+        multiple = TRUE,
+        open = c("Volo", "Aeroporto di partenza"),
+        volo_pannello_ui(ns("volo")),
+        aeroporto_pannello_ui(ns("aeroporto")),
+        alloggio_pannello_ui(ns("alloggio")),
+        noleggio_pannello_ui(ns("noleggio"))
+      )
+    ),
+    uiOutput(ns("riepilogo")),
+    volo_proposte_ui(ns("volo")),
+    alloggio_proposte_ui(ns("alloggio"))
+  )
+}
+
+#' Server del preventivo di un viaggio
+#'
+#' Avvia i sottomoduli delle voci ([volo_server()], [aeroporto_server()],
+#' [alloggio_server()], [noleggio_server()]), disegna il riepilogo (totale
+#' per viaggiatore e del gruppo, una riga per voce con "Prenota"/rimuovi) e
+#' gestisce la rimozione delle voci.
+#'
+#' @param id Id del modulo (namespace).
+#' @param con Pool di connessioni al database ([db_connect()]).
+#' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
+#' @param viaggio_sel `reactive` con la riga del viaggio selezionato (vedi [viaggi_server()]).
+#' @return `NULL`, invisibilmente.
+preventivo_server <- function(id, con, refresh, viaggio_sel) {
+  moduleServer(id, function(input, output, session) {
+    ns <- session$ns
+
+    volo <- volo_server("volo", con, refresh, viaggio_sel)
+    aeroporto <- aeroporto_server("aeroporto", con, refresh, viaggio_sel, volo$scelta_andata)
+    alloggio <- alloggio_server("alloggio", con, refresh, viaggio_sel)
+    noleggio <- noleggio_server("noleggio", con, refresh, viaggio_sel)
+
+    output$riepilogo <- renderUI({
+      v <- viaggio_sel()
+      req(v)
+      p_volo <- volo$preventivo()
+      p_aer <- aeroporto$preventivo()
+      p_all <- alloggio$preventivo()
+      p_nol <- noleggio$preventivo()
+      totale <- sum(p_volo$importo) +
+        sum(p_aer$importo) +
+        sum(p_all$importo) +
+        sum(p_nol$importo)
+
+      riga <- function(icona, titolo, voce, id_rimuovi, link = NA) {
+        div(
+          class = "border rounded p-3 mb-3 d-flex align-items-center gap-3",
+          bs_icon(icona, size = "1.5em"),
+          div(
+            class = "flex-grow-1",
+            div(class = "fw-semibold", titolo),
+            lapply(
+              strsplit(voce$dettaglio, "\n", fixed = TRUE)[[1]],
+              \(r) div(class = "small text-muted", r)
+            )
+          ),
+          div(class = "fs-5 fw-bold", fmt_eur(voce$importo)),
+          if (!is.na(link)) {
+            tags$a(
+              href = link,
+              target = "_blank",
+              rel = "noopener noreferrer",
+              class = "btn btn-sm btn-outline-primary",
+              icon("up-right-from-square"),
+              "Prenota"
+            )
+          },
+          actionButton(
+            ns(id_rimuovi),
+            NULL,
+            icon = icon("trash"),
+            class = "btn-sm btn-outline-danger",
+            title = "Rimuovi dal preventivo"
+          )
+        )
+      }
+
+      riepilogo <- tagList(
+        layout_column_wrap(
+          width = 1 / 3,
+          fill = FALSE,
+          value_box(
+            title = paste0(
+              "Preventivo per viaggiatore (",
+              v$viaggiatori,
+              if (v$viaggiatori == 1) " persona)" else " persone)"
+            ),
+            value = fmt_eur(totale / v$viaggiatori),
+            theme = "secondary",
+            showcase = bs_icon("calculator")
+          ),
+          value_box(
+            title = "Preventivo totale del gruppo",
+            value = fmt_eur(totale),
+            theme = "light",
+            showcase = bs_icon("people")
+          )
+        ),
+        if (nrow(p_volo) > 0) {
+          riga("airplane", "Volo", p_volo, "btn_rimuovi_volo", p_volo$link)
+        } else {
+          p(class = "text-muted", "Nessun volo nel preventivo.")
+        },
+        if (nrow(p_aer) > 0) {
+          riga(
+            if (grepl("^Auto", p_aer$dettaglio)) "car-front" else "train-front",
+            "Per raggiungere l'aeroporto",
+            p_aer,
+            "btn_rimuovi_aeroporto"
+          )
+        } else {
+          p(
+            class = "text-muted",
+            "Nessun costo per raggiungere l'aeroporto nel preventivo."
+          )
+        },
+        if (nrow(p_all) > 0) {
+          riga(
+            "house-door",
+            "Alloggio",
+            p_all,
+            "btn_rimuovi_alloggio",
+            p_all$link
+          )
+        } else {
+          p(class = "text-muted", "Nessun alloggio nel preventivo.")
+        },
+        if (nrow(p_nol) > 0) {
+          riga(
+            "car-front-fill",
+            "Noleggio auto",
+            p_nol,
+            "btn_rimuovi_noleggio",
+            p_nol$link
+          )
+        }
+      )
+      riepilogo
+    })
+
+    # Pulsanti di rimozione delle righe del riepilogo (id -> voce)
+    rimovibili <- c(
+      btn_rimuovi_volo = "Volo",
+      btn_rimuovi_aeroporto = "Aeroporto",
+      btn_rimuovi_alloggio = "Alloggio",
+      btn_rimuovi_noleggio = "Noleggio auto"
+    )
+    lapply(names(rimovibili), function(id_btn) {
+      observeEvent(input[[id_btn]], {
+        v <- viaggio_sel()
+        req(v)
+        rimuovi_voce_preventivo(con, v$id, rimovibili[[id_btn]])
+        refresh(refresh() + 1)
+      })
+    })
+
+    invisible(NULL)
+  })
+}
