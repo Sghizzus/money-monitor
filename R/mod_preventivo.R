@@ -20,7 +20,7 @@ preventivo_ui <- function(id) {
       accordion(
         id = ns("voci"),
         multiple = TRUE,
-        open = c("Volo", "Aeroporto di partenza"),
+        open = FALSE,
         volo_pannello_ui(ns("volo")),
         aeroporto_pannello_ui(ns("aeroporto")),
         alloggio_pannello_ui(ns("alloggio")),
@@ -65,7 +65,8 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       con,
       refresh,
       viaggio_sel,
-      noleggio$preventivo
+      noleggio$preventivo,
+      alloggio$preventivo
     )
 
     output$riepilogo <- renderUI({

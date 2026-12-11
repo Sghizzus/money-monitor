@@ -12,3 +12,6 @@ library(thematic)
 library(lubridate)
 library(tidyr)
 library(DT)
+
+# Niente codici colore ANSI (es. [32m) nei messaggi di errore di cli/ellmer
+options(cli.num_colors = 1)

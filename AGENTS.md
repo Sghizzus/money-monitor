@@ -119,11 +119,14 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - Salvato importo = costo totale per tutto il gruppo (nessuna divisione per persona).
 
 ### Spese in loco (`R/in_loco.R`, `R/mod_in_loco.R`)
-- Voce `In loco`, una sola riga col totale del gruppo. `stima_in_loco()` chiede a Gemini
-  (`ellmer::chat_google_gemini`, chiave `GEMINI_API_KEY`, modello `GEMINI_MODEL`, default
-  `gemini-3.1-flash-lite`: i modelli flash piu' grandi danno spesso 503 "high demand")
+- Voce `In loco`, una sola riga col totale del gruppo. `stima_in_loco()` chiede a Claude Haiku
+  (`ellmer::chat_anthropic`, chiave `ANTHROPIC_API_KEY`, modello `ANTHROPIC_MODEL`, default
+  `claude-haiku-5-5`, a pagamento)
   valori puntuali (niente intervalli) per stile medio: cibo, trasporti, attivita' in euro a
   persona al giorno e, se c'e' il noleggio, carburante totale del gruppo.
+- Input al modello: destinazione, giorni, viaggiatori, noleggio si/no, "Ospiti da amici"
+  (casella, preselezionata se l'alloggio salvato e' "Ospiti da amici": cibo piu' basso) e
+  stile di viaggio (select economico/medio/lussuoso, default medio).
 - I valori compilano i campi del pannello e si correggono a mano prima di salvare.
   Totale = (cibo + trasporti + attivita') x giorni x viaggiatori + carburante. I giorni
   partono da data_ritorno - data_andata + 1. Il campo carburante c'e' solo con il noleggio.

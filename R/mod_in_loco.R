@@ -1,4 +1,4 @@
-# Modulo: voce Spese in loco del preventivo (stima con Gemini, modificabile).
+# Modulo: voce Spese in loco del preventivo (stima con Claude, modificabile).
 
 #' UI del pannello Spese in loco del preventivo
 #'
@@ -27,12 +27,17 @@ in_loco_pannello_ui <- function(id) {
 #' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
 #' @param viaggio_sel `reactive` con la riga del viaggio selezionato (vedi [viaggi_server()]).
 #' @param noleggio `reactive` con la voce `Noleggio auto` salvata (righe vuote se assente).
+#' @param alloggio `reactive` con la voce `Alloggio` salvata: se e' "Ospiti da amici" la casella omonima parte spuntata.
 #' @return Lista con il reactive `preventivo` (voce `In loco` salvata).
-in_loco_server <- function(id, con, refresh, viaggio_sel, noleggio) {
+in_loco_server <- function(id, con, refresh, viaggio_sel, noleggio, alloggio) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
     ha_auto <- reactive(nrow(noleggio()) > 0)
+    da_amici <- reactive({
+      a <- alloggio()
+      nrow(a) > 0 && grepl("^Ospiti da amici", a$dettaglio[1])
+    })
 
     output$form <- renderUI({
       v <- viaggio_sel()
@@ -59,9 +64,24 @@ in_loco_server <- function(id, con, refresh, viaggio_sel, noleggio) {
           min = 1,
           step = 1
         ),
+        selectInput(
+          ns("loc_stile"),
+          "Stile di viaggio",
+          choices = c(
+            "Economico" = "economico",
+            "Medio" = "medio",
+            "Lussuoso" = "lussuoso"
+          ),
+          selected = isolate(input$loc_stile) %||% "medio"
+        ),
+        checkboxInput(
+          ns("loc_amici"),
+          "Ospiti da amici",
+          value = isolate(input$loc_amici) %||% da_amici()
+        ),
         actionButton(
           ns("btn_stima_loco"),
-          "Stima con Gemini",
+          "Stima con Claude",
           icon = icon("wand-magic-sparkles"),
           class = "btn-outline-primary w-100 mb-3"
         ),
@@ -122,12 +142,19 @@ in_loco_server <- function(id, con, refresh, viaggio_sel, noleggio) {
       }
       stima <- tryCatch(
         withProgress(
-          message = "Chiedo la stima a Gemini...",
-          stima_in_loco(destinazione, giorni, v$viaggiatori, ha_auto())
+          message = "Chiedo la stima a Claude...",
+          stima_in_loco(
+            destinazione,
+            giorni,
+            v$viaggiatori,
+            auto = ha_auto(),
+            ospiti_amici = isTRUE(input$loc_amici),
+            stile = input$loc_stile %||% "medio"
+          )
         ),
         error = function(e) {
           showNotification(
-            paste("Stima non riuscita:", conditionMessage(e)),
+            paste("Stima non riuscita:", cli::ansi_strip(conditionMessage(e))),
             type = "error"
           )
           NULL

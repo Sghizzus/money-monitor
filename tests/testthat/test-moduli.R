@@ -150,7 +150,8 @@ test_that("in loco", {
       con = con,
       refresh = refresh,
       viaggio_sel = viaggio_prova(),
-      noleggio = reactive(data.frame())
+      noleggio = reactive(data.frame()),
+      alloggio = reactive(data.frame())
     ),
     {
       espandi(output$form)
