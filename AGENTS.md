@@ -101,7 +101,7 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 ### Alloggio (`R/alloggi.R`)
 - Voce `Alloggio`. Booking.com blocca lo scraping (WAF), quindi si usa Google Hotels via
   SerpApi (`cerca_alloggi`, 1 ricerca; `link_alloggio`, 1 ricerca per il link).
-- Filtri: localita', check-in/out (default dalle date del viaggio), tipo (tutte/hotel/appartamenti),
+- Filtri: localita', check-in/out (default dalle date del viaggio), tipo (selezione multipla: ostelli, B&B, aparthotel, ecc. via `property_types`; "Appartamenti" e' esclusivo, `vacation_rentals`; vuoto = tutte),
   voto minimo, prezzo massimo del soggiorno.
 - Si propongono 4 strutture ordinate per `(V*n + 5) / (n + 2) / P` (`punteggio_alloggio`):
   V voto Google 1-5, n recensioni (senza recensioni vale 2,5), P prezzo del soggiorno.

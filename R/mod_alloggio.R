@@ -68,12 +68,13 @@ alloggio_server <- function(id, con, refresh, viaggio_sel) {
         selectInput(
           ns("all_tipo"),
           "Tipo di struttura",
-          choices = c(
-            "Tutte" = "tutti",
-            "Hotel" = "hotel",
-            "Appartamenti" = "appartamenti"
-          ),
-          selected = isolate(input$all_tipo) %||% "tutti"
+          choices = tipi_alloggio,
+          selected = isolate(input$all_tipo),
+          multiple = TRUE
+        ),
+        helpText(
+          "Nessuna selezione = tutte le strutture. ",
+          "Gli appartamenti non si combinano con le altre categorie."
         ),
         selectInput(
           ns("all_voto"),
@@ -182,7 +183,7 @@ alloggio_server <- function(id, con, refresh, viaggio_sel) {
             check_in,
             check_out,
             ospiti,
-            tipo = input$all_tipo %||% "tutti",
+            tipo = input$all_tipo,
             voto_min = as.numeric(input$all_voto %||% 0),
             prezzo_max = input$all_prezzo_max
           )

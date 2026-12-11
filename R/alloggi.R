@@ -36,6 +36,22 @@ richiesta_hotels <- function(
     })
 }
 
+#' Categorie di struttura selezionabili (valori di `property_types` di Google
+#' Hotels), piu' `"appartamenti"` che usa la modalita' `vacation_rentals`.
+tipi_alloggio <- c(
+  "Appartamenti" = "appartamenti",
+  "Ostelli" = "14",
+  "Bed and breakfast" = "19",
+  "Aparthotel" = "21",
+  "Boutique hotel" = "13",
+  "Hotel sulla spiaggia" = "12",
+  "Locande" = "15",
+  "Motel" = "16",
+  "Resort" = "17",
+  "Hotel con spa" = "18",
+  "Altro" = "20"
+)
+
 #' Cerca alloggi e propone i migliori per rapporto qualita'/prezzo
 #'
 #' Usa Google Hotels tramite SerpApi: **consuma 1 ricerca**. Il prezzo e' quello
@@ -44,7 +60,9 @@ richiesta_hotels <- function(
 #' @param localita Localita' (es. "Londra").
 #' @param check_in,check_out Date del soggiorno.
 #' @param ospiti Numero di persone.
-#' @param tipo `"tutti"`, `"hotel"` o `"appartamenti"`.
+#' @param tipo Vettore di valori di `tipi_alloggio`; `NULL` o vuoto per tutte
+#'   le strutture. `"appartamenti"` e' esclusivo: se presente insieme ad altre
+#'   categorie, queste vengono ignorate.
 #' @param voto_min Voto minimo (1-5); `NULL` o 0 per nessun filtro.
 #' @param prezzo_max Prezzo massimo del soggiorno in euro; `NULL` per nessun
 #'   filtro.
@@ -55,7 +73,7 @@ cerca_alloggi <- function(
   check_in,
   check_out,
   ospiti,
-  tipo = "tutti",
+  tipo = NULL,
   voto_min = NULL,
   prezzo_max = NULL,
   quante = 4,
@@ -66,8 +84,10 @@ cerca_alloggi <- function(
   }
   notti <- as.integer(as.Date(check_out) - as.Date(check_in))
   extra <- list()
-  if (identical(tipo, "appartamenti")) {
+  if ("appartamenti" %in% tipo) {
     extra$vacation_rentals <- "true"
+  } else if (length(tipo) > 0) {
+    extra$property_types <- paste(tipo, collapse = ",")
   }
   if (!is.null(voto_min) && !is.na(voto_min) && voto_min >= 3.5) {
     extra$rating <- c(`3.5` = 7, `4` = 8, `4.5` = 9)[[as.character(voto_min)]]
@@ -118,9 +138,6 @@ cerca_alloggi <- function(
   }
 
   strutture <- strutture[!is.na(strutture$prezzo) & strutture$prezzo > 0, ]
-  if (identical(tipo, "hotel")) {
-    strutture <- strutture[strutture$tipo == "Hotel", ]
-  }
   if (!is.null(voto_min) && !is.na(voto_min) && voto_min > 0) {
     strutture <- strutture[
       !is.na(strutture$voto) & strutture$voto >= voto_min,
