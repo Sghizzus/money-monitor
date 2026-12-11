@@ -1106,7 +1106,18 @@ server <- function(input, output, session) {
         }
       ),
       div(
-        class = "ms-auto",
+        class = "ms-auto d-flex align-items-center gap-3",
+        div(
+          style = "width: 7.5em;",
+          numericInput(
+            "dett_viaggiatori",
+            "Viaggiatori",
+            value = v$viaggiatori,
+            min = 1,
+            max = 20,
+            step = 1
+          )
+        ),
         radioButtons(
           "dett_stato",
           NULL,
@@ -1313,7 +1324,11 @@ server <- function(input, output, session) {
     p_volo <- preventivo_volo()
     p_aer <- preventivo_aeroporto()
     p_all <- preventivo_alloggio()
-    totale <- sum(p_volo$importo) + sum(p_aer$importo) + sum(p_all$importo)
+    p_nol <- preventivo_noleggio()
+    totale <- sum(p_volo$importo) +
+      sum(p_aer$importo) +
+      sum(p_all$importo) +
+      sum(p_nol$importo)
 
     riga <- function(icona, titolo, voce, id_rimuovi, link = NA) {
       div(
@@ -1353,10 +1368,20 @@ server <- function(input, output, session) {
         width = 1 / 3,
         fill = FALSE,
         value_box(
-          title = "Preventivo totale",
-          value = fmt_eur(totale),
+          title = paste0(
+            "Preventivo per viaggiatore (",
+            v$viaggiatori,
+            if (v$viaggiatori == 1) " persona)" else " persone)"
+          ),
+          value = fmt_eur(totale / v$viaggiatori),
           theme = "secondary",
           showcase = bs_icon("calculator")
+        ),
+        value_box(
+          title = "Preventivo totale del gruppo",
+          value = fmt_eur(totale),
+          theme = "light",
+          showcase = bs_icon("people")
         )
       ),
       if (nrow(p_volo) > 0) {
@@ -1387,6 +1412,15 @@ server <- function(input, output, session) {
         )
       } else {
         p(class = "text-muted", "Nessun alloggio nel preventivo.")
+      },
+      if (nrow(p_nol) > 0) {
+        riga(
+          "car-front-fill",
+          "Noleggio auto",
+          p_nol,
+          "btn_rimuovi_noleggio",
+          p_nol$link
+        )
       }
     )
     tagList(riepilogo, uiOutput("voli_proposte"), uiOutput("alloggi_proposte"))
@@ -1436,14 +1470,6 @@ server <- function(input, output, session) {
               weekstart = 1
             )
           ),
-          numericInput(
-            "prev_passeggeri",
-            "Passeggeri",
-            value = isolate(input$prev_passeggeri) %||% 1,
-            min = 1,
-            max = 9,
-            step = 1
-          ),
           input_switch(
             "prev_flessibile",
             "Verifica date vicine",
@@ -1479,14 +1505,6 @@ server <- function(input, output, session) {
             "Indirizzo di partenza",
             value = indirizzo_partenza(con),
             placeholder = "es. Via Roma 1, Brescia"
-          ),
-          numericInput(
-            "aer_pass_auto",
-            "Persone in auto",
-            value = isolate(input$aer_pass_auto) %||% 1,
-            min = 1,
-            max = 9,
-            step = 1
           ),
           numericInput(
             "aer_parcheggio",
@@ -1538,16 +1556,6 @@ server <- function(input, output, session) {
           language = "it",
           weekstart = 1
         ),
-        numericInput(
-          "all_ospiti",
-          "Persone",
-          value = isolate(input$all_ospiti) %||%
-            isolate(input$aer_pass_auto) %||%
-            1,
-          min = 1,
-          max = 9,
-          step = 1
-        ),
         selectInput(
           "all_tipo",
           "Tipo di struttura",
@@ -1588,7 +1596,68 @@ server <- function(input, output, session) {
           icon = icon("heart"),
           class = "btn-outline-secondary w-100 mt-2"
         )
+      ),
+      accordion_panel(
+        "Noleggio auto",
+        icon = bs_icon("car-front-fill"),
+        textInput(
+          "nol_localita",
+          "Localit\u00e0 di ritiro",
+          value = isolate(input$nol_localita) %||%
+            if (is.na(v$destinazione)) "" else v$destinazione,
+          placeholder = "es. Londra"
+        ),
+        dateInput(
+          "nol_ritiro",
+          "Ritiro",
+          value = v$data_andata,
+          language = "it",
+          weekstart = 1
+        ),
+        dateInput(
+          "nol_riconsegna",
+          "Riconsegna",
+          value = v$data_ritorno,
+          language = "it",
+          weekstart = 1
+        ),
+        uiOutput("nol_info"),
+        numericInput(
+          "nol_costo",
+          "Costo totale del noleggio (\u20ac, offerta pi\u00f9 economica)",
+          value = isolate(input$nol_costo) %||% 0,
+          min = 0,
+          step = 1
+        ),
+        actionButton(
+          "btn_aggiungi_noleggio",
+          "Aggiungi al preventivo",
+          icon = icon("plus"),
+          class = "btn-primary w-100 mt-2"
+        )
       )
+    )
+  })
+
+  output$nol_info <- renderUI({
+    link <- link_noleggio(
+      input$nol_localita,
+      as.Date(input$nol_ritiro %||% NA),
+      as.Date(input$nol_riconsegna %||% NA)
+    )
+    div(
+      class = "small text-muted mb-2",
+      if (!is.na(link)) {
+        tags$a(
+          href = link,
+          target = "_blank",
+          rel = "noopener noreferrer",
+          "Confronta i noleggi"
+        )
+      } else {
+        "Indica localit\u00e0 e date per il link di confronto."
+      },
+      ". Scegli l'offerta pi\u00f9 economica (includi assicurazione e carburante) e inserisci il totale."
     )
   })
 
@@ -1607,7 +1676,7 @@ server <- function(input, output, session) {
         rel = "noopener noreferrer",
         "Confronta i parcheggi"
       ),
-      ". Il costo del parcheggio si divide tra le persone in auto."
+      ". Inserisci il costo totale del parcheggio."
     )
   })
   output$voli_proposte <- renderUI({
@@ -1823,7 +1892,7 @@ server <- function(input, output, session) {
     }
 
     flessibile <- isTRUE(input$prev_flessibile)
-    passeggeri <- input$prev_passeggeri %||% 1
+    passeggeri <- v$viaggiatori
     offerte <- tryCatch(
       withProgress(message = "Ricerca voli su Google Voli...", {
         if (flessibile) {
@@ -2036,24 +2105,21 @@ server <- function(input, output, session) {
       if (is.na(costo) || costo < 0) {
         return(avviso("Indica il costo dei mezzi pubblici."))
       }
-      importo <- costo * tratte
+      importo <- costo * tratte * v$viaggiatori
       dettaglio <- paste0(
         "Mezzi pubblici verso ",
         aer,
         "\n",
         fmt_eur(costo),
-        " a tratta",
-        if (tratte == 2) " \u00d7 2 (andata e ritorno)" else " (sola andata)"
+        " a persona a tratta",
+        if (tratte == 2) " \u00d7 2 (andata e ritorno)" else " (sola andata)",
+        if (v$viaggiatori > 1) paste0(" \u00d7 ", v$viaggiatori, " persone")
       )
     } else {
       indirizzo <- trimws(input$aer_indirizzo %||% "")
-      n_auto <- input$aer_pass_auto
       parcheggio <- if (solo_andata) 0 else input$aer_parcheggio
       if (nchar(indirizzo) == 0) {
         return(avviso("Indica l'indirizzo di partenza."))
-      }
-      if (is.na(n_auto) || n_auto < 1) {
-        return(avviso("Indica quante persone viaggiano in auto."))
       }
       if (is.na(parcheggio) || parcheggio < 0) {
         return(avviso("Indica il costo del parcheggio (anche 0)."))
@@ -2081,7 +2147,7 @@ server <- function(input, output, session) {
       t <- res$tratta
       imposta_indirizzo_partenza(con, indirizzo)
       carb_ped <- (t$carburante + t$pedaggi) * tratte
-      importo <- (carb_ped + parcheggio) / n_auto
+      importo <- carb_ped + parcheggio
       dettaglio <- paste(
         c(
           paste0("Auto da ", res$punto$nome, " a ", aer),
@@ -2094,10 +2160,7 @@ server <- function(input, output, session) {
             " a tratta",
             if (tratte == 2) " \u00d7 2" else ""
           ),
-          if (parcheggio > 0) paste0("Parcheggio ", fmt_eur(parcheggio)),
-          if (n_auto > 1) {
-            paste0("Diviso tra ", n_auto, " persone in auto")
-          }
+          if (parcheggio > 0) paste0("Parcheggio ", fmt_eur(parcheggio))
         ),
         collapse = "\n"
       )
@@ -2131,10 +2194,81 @@ server <- function(input, output, session) {
   risultati_alloggi <- reactiveVal(NULL)
   observeEvent(input$viaggio_nav, risultati_alloggi(NULL), ignoreInit = TRUE)
 
-  # Le persone dell'alloggio seguono quelle in auto verso l'aeroporto
-  observeEvent(input$aer_pass_auto, {
-    req(!is.na(input$aer_pass_auto), input$aer_pass_auto >= 1)
-    updateNumericInput(session, "all_ospiti", value = input$aer_pass_auto)
+  # --- Noleggio auto ----------------------------------------------------
+  preventivo_noleggio <- reactive({
+    refresh()
+    v <- viaggio_sel()
+    req(v)
+    dbGetQuery(
+      con,
+      "SELECT importo::float8 AS importo, dettaglio, link
+         FROM viaggi_preventivi WHERE viaggio_id = $1 AND voce = 'Noleggio auto'",
+      params = list(v$id)
+    )
+  })
+
+  observeEvent(input$btn_aggiungi_noleggio, {
+    v <- viaggio_sel()
+    req(v)
+    localita <- trimws(input$nol_localita %||% "")
+    ritiro <- as.Date(input$nol_ritiro %||% NA)
+    riconsegna <- as.Date(input$nol_riconsegna %||% NA)
+    costo <- input$nol_costo
+    avviso <- \(msg) showNotification(msg, type = "warning")
+    if (nchar(localita) == 0) {
+      return(avviso("Indica la localit\u00e0 di ritiro."))
+    }
+    if (is.na(ritiro) || is.na(riconsegna) || riconsegna < ritiro) {
+      return(avviso("Controlla le date di ritiro e riconsegna."))
+    }
+    if (is.na(costo) || costo <= 0) {
+      return(avviso("Inserisci il costo totale del noleggio."))
+    }
+    giorni <- max(1L, as.integer(riconsegna - ritiro))
+    dettaglio <- paste(
+      c(
+        paste0("Noleggio a ", localita),
+        paste0(
+          format(ritiro, "%d/%m"),
+          " \u2192 ",
+          format(riconsegna, "%d/%m/%Y"),
+          " \u00b7 ",
+          giorni,
+          if (giorni == 1) " giorno" else " giorni"
+        ),
+        "Totale per tutto il gruppo"
+      ),
+      collapse = "\n"
+    )
+    dbExecute(
+      con,
+      "INSERT INTO viaggi_preventivi (viaggio_id, voce, importo, dettaglio, link)
+         VALUES ($1, 'Noleggio auto', $2, $3, $4)
+         ON CONFLICT (viaggio_id, voce) DO UPDATE SET
+           importo = EXCLUDED.importo,
+           dettaglio = EXCLUDED.dettaglio,
+           link = EXCLUDED.link,
+           creato_il = now()",
+      list(
+        v$id,
+        round(costo, 2),
+        dettaglio,
+        link_noleggio(localita, ritiro, riconsegna)
+      )
+    )
+    showNotification("Noleggio auto aggiunto al preventivo.", type = "message")
+    refresh(refresh() + 1)
+  })
+
+  observeEvent(input$btn_rimuovi_noleggio, {
+    v <- viaggio_sel()
+    req(v)
+    dbExecute(
+      con,
+      "DELETE FROM viaggi_preventivi WHERE viaggio_id = $1 AND voce = 'Noleggio auto'",
+      list(v$id)
+    )
+    refresh(refresh() + 1)
   })
 
   preventivo_alloggio <- reactive({
@@ -2178,7 +2312,7 @@ server <- function(input, output, session) {
     localita <- trimws(input$all_localita %||% "")
     check_in <- as.Date(input$all_checkin %||% NA)
     check_out <- as.Date(input$all_checkout %||% NA)
-    ospiti <- input$all_ospiti
+    ospiti <- v$viaggiatori
     avviso <- \(msg) showNotification(msg, type = "warning")
     if (nchar(localita) == 0) {
       return(avviso("Indica la localit\u00e0."))
@@ -2191,9 +2325,6 @@ server <- function(input, output, session) {
     }
     if (check_out <= check_in) {
       return(avviso("Il check-out deve essere successivo al check-in."))
-    }
-    if (is.na(ospiti) || ospiti < 1) {
-      return(avviso("Indica per quante persone serve l'alloggio."))
     }
     strutture <- tryCatch(
       withProgress(
@@ -2359,16 +2490,7 @@ server <- function(input, output, session) {
       ),
       collapse = "\n"
     )
-    quota <- round(r$prezzo / ris$ospiti, 2)
-    dettaglio <- paste0(
-      dettaglio,
-      "\nTotale struttura ",
-      format(round(r$prezzo), big.mark = ".", decimal.mark = ","),
-      " \u20ac \u00f7 ",
-      ris$ospiti,
-      if (ris$ospiti == 1) " persona" else " persone"
-    )
-    salva_alloggio(v, quota, dettaglio, offerta$link)
+    salva_alloggio(v, r$prezzo, dettaglio, offerta$link)
     showNotification("Alloggio aggiunto al preventivo.", type = "message")
     log_quota_voli("Alloggio aggiunto al preventivo")
   })
@@ -2392,6 +2514,19 @@ server <- function(input, output, session) {
       "DELETE FROM viaggi_preventivi WHERE viaggio_id = $1 AND voce = 'Volo'",
       list(v$id)
     )
+    refresh(refresh() + 1)
+  })
+  observeEvent(input$dett_viaggiatori, {
+    v <- viaggio_sel()
+    n <- input$dett_viaggiatori
+    req(v, !is.na(n), n >= 1, n == round(n), n != v$viaggiatori)
+    dbExecute(
+      con,
+      "UPDATE viaggi SET viaggiatori = $1 WHERE id = $2",
+      list(as.integer(n), v$id)
+    )
+    risultati_alloggi(NULL)
+    azzera_ricerca_voli()
     refresh(refresh() + 1)
   })
   observeEvent(input$dett_stato, {

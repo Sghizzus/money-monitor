@@ -65,7 +65,7 @@ saldo_attuale <- function(con) {
 #' @param con Connessione al database.
 #' @param saldo Saldo attuale (default: [saldo_attuale()]).
 #' @return Tibble con `id`, `nome`, `stato`, `destinazione`,
-#'   `destinazione_id`, `data_andata`, `data_ritorno`, `budget`, `speso`, `disponibile`.
+#'   `destinazione_id`, `data_andata`, `data_ritorno`, `viaggiatori`, `budget`, `speso`, `disponibile`.
 viaggi_riepilogo <- function(con, saldo = saldo_attuale(con)) {
   perc <- perc_viaggi(con)
   spese <- dbGetQuery(
@@ -83,7 +83,7 @@ viaggi_riepilogo <- function(con, saldo = saldo_attuale(con)) {
   dbGetQuery(
     con,
     "SELECT id, nome, stato, destinazione, destinazione_id,
-            data_andata, data_ritorno,
+            data_andata, data_ritorno, viaggiatori,
             budget_congelato::float8 AS budget_congelato
      FROM viaggi
      ORDER BY CASE stato WHEN 'terminato' THEN 1 ELSE 0 END, creato_il DESC"
@@ -109,6 +109,7 @@ viaggi_riepilogo <- function(con, saldo = saldo_attuale(con)) {
       destinazione_id,
       data_andata,
       data_ritorno,
+      viaggiatori,
       budget,
       speso,
       disponibile
