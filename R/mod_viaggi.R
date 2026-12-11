@@ -153,9 +153,10 @@ viaggi_ui <- function(id) {
 #'
 #' @param id Id del modulo (namespace).
 #' @param con Pool di connessioni al database ([db_connect()]).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
 #' @return Lista con il reactive `viaggi_rv` (riepilogo di tutti i viaggi).
-viaggi_server <- function(id, con, refresh) {
+viaggi_server <- function(id, con, utente, refresh) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -165,7 +166,7 @@ viaggi_server <- function(id, con, refresh) {
 
     viaggi_rv <- reactive({
       refresh()
-      viaggi_riepilogo(con)
+      viaggi_riepilogo(con, utente)
     })
 
     # Elenco id/nome: la pill list si ridisegna solo se cambia (non a ogni refresh)
@@ -209,7 +210,7 @@ viaggi_server <- function(id, con, refresh) {
         numericInput(
           ns("viaggi_perc_default"),
           "Budget dei viaggi: % del saldo attuale del conto (valida per tutti i viaggi in pianificazione)",
-          value = perc_viaggi(con),
+          value = perc_viaggi(con, utente),
           min = 0,
           max = 100,
           step = 0.01
@@ -227,7 +228,7 @@ viaggi_server <- function(id, con, refresh) {
 
     observeEvent(input$btn_salva_impostazioni_viaggi, {
       req(!is.na(input$viaggi_perc_default))
-      imposta_perc_viaggi(con, min(100, max(0, input$viaggi_perc_default)))
+      imposta_perc_viaggi(con, utente, min(100, max(0, input$viaggi_perc_default)))
       removeModal()
       refresh(refresh() + 1)
     })
@@ -278,7 +279,11 @@ viaggi_server <- function(id, con, refresh) {
       v <- viaggio_sel()
       req(v)
       # I movimenti assegnati tornano senza budget (ON DELETE SET NULL)
-      dbExecute(con, "DELETE FROM viaggi WHERE id = $1", list(v$id))
+      dbExecute(
+        con,
+        "DELETE FROM viaggi WHERE id = $1 AND utente_id = $2",
+        list(v$id, id_utente(utente))
+      )
       removeModal()
       refresh(refresh() + 1)
     })
@@ -289,13 +294,16 @@ viaggi_server <- function(id, con, refresh) {
       req(nchar(nome) > 0)
 
       if (is.null(v)) {
-        dbExecute(con, "INSERT INTO viaggi (nome) VALUES ($1)", list(nome))
-        id <- dbGetQuery(con, "SELECT max(id) AS id FROM viaggi")$id
+        id <- dbGetQuery(
+          con,
+          "INSERT INTO viaggi (nome, utente_id) VALUES ($1, $2) RETURNING id",
+          params = list(nome, id_utente(utente))
+        )$id
       } else {
         dbExecute(
           con,
-          "UPDATE viaggi SET nome = $1 WHERE id = $2",
-          list(nome, v$id)
+          "UPDATE viaggi SET nome = $1 WHERE id = $2 AND utente_id = $3",
+          list(nome, v$id, id_utente(utente))
         )
         id <- v$id
       }
@@ -338,18 +346,23 @@ viaggi_server <- function(id, con, refresh) {
       req(v)
       effettivi <- dbGetQuery(
         con,
-        "SELECT id, data_movimento AS data, movimento AS descrizione,
-                -importo::float8 AS importo, preventivo_voce
-         FROM movimenti
-         WHERE viaggio_id = $1 AND NOT ignora",
+        sprintf(
+          "SELECT id, data_movimento AS data, movimento AS descrizione,
+                  -importo::float8 AS importo, preventivo_voce
+           FROM (%s) m
+           WHERE viaggio_id = $1 AND NOT ignora",
+          sql_movimenti_utente(utente)
+        ),
         params = list(v$id)
       ) |>
         mutate(origine = "Conto")
       manuali <- dbGetQuery(
         con,
-        "SELECT id, data, descrizione, importo::float8 AS importo, preventivo_voce
-         FROM viaggi_spese WHERE viaggio_id = $1",
-        params = list(v$id)
+        "SELECT s.id, s.data, s.descrizione, s.importo::float8 AS importo,
+                s.preventivo_voce
+         FROM viaggi_spese s JOIN viaggi v ON v.id = s.viaggio_id
+         WHERE s.viaggio_id = $1 AND v.utente_id = $2",
+        params = list(v$id, id_utente(utente))
       ) |>
         mutate(origine = "Manuale")
       bind_rows(effettivi, manuali) |>
@@ -462,15 +475,15 @@ viaggi_server <- function(id, con, refresh) {
       req(v, !is.na(n), n >= 1, n == round(n), n != v$viaggiatori)
       dbExecute(
         con,
-        "UPDATE viaggi SET viaggiatori = $1 WHERE id = $2",
-        list(as.integer(n), v$id)
+        "UPDATE viaggi SET viaggiatori = $1 WHERE id = $2 AND utente_id = $3",
+        list(as.integer(n), v$id, id_utente(utente))
       )
       refresh(refresh() + 1)
     })
     observeEvent(input$dett_stato, {
       v <- viaggio_sel()
       req(v, input$dett_stato != v$stato)
-      cambia_stato_viaggio(con, v$id, input$dett_stato)
+      cambia_stato_viaggio(con, utente, v$id, input$dett_stato)
       refresh(refresh() + 1)
     })
 
@@ -584,6 +597,7 @@ viaggi_server <- function(id, con, refresh) {
       v <- viaggio_sel()
       desc <- trimws(input$spesa_viaggio_desc)
       req(v, nchar(desc) > 0, !is.na(input$spesa_viaggio_importo))
+      req(viaggio_di_utente(con, utente, v$id))
       dbExecute(
         con,
         "INSERT INTO viaggi_spese (viaggio_id, data, descrizione, importo, preventivo_voce)
@@ -606,7 +620,7 @@ viaggi_server <- function(id, con, refresh) {
 
     observeEvent(input$assegna_voce, {
       info <- input$assegna_voce
-      associa_spesa_voce(con, info$origine, info$id, info$voce)
+      associa_spesa_voce(con, utente, info$origine, info$id, info$voce)
       refresh(refresh() + 1)
     })
 
@@ -621,11 +635,16 @@ viaggi_server <- function(id, con, refresh) {
         )
         return()
       }
-      dbExecute(con, "DELETE FROM viaggi_spese WHERE id = $1", list(voce$id))
+      dbExecute(
+        con,
+        "DELETE FROM viaggi_spese
+         WHERE id = $1 AND viaggio_id IN (SELECT id FROM viaggi WHERE utente_id = $2)",
+        list(voce$id, id_utente(utente))
+      )
       refresh(refresh() + 1)
     })
 
-    preventivo_server("preventivo", con, refresh, viaggio_sel)
+    preventivo_server("preventivo", con, utente, refresh, viaggio_sel)
 
     list(viaggi_rv = viaggi_rv)
   })

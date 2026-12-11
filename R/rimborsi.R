@@ -7,12 +7,13 @@
 #' di data.
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param da,a Periodo (`a` escluso); se `a` e' NULL arriva a oggi compreso.
 #' @param giorni_max Distanza massima in giorni tra spesa e rimborso.
 #' @return Tibble con `id`, `data_movimento`, `importo` delle uscite e delle
 #'   entrate abbinate (entrambi i lati della coppia).
-rimborsi_abbinati <- function(con, da, a = NULL, giorni_max = 7L) {
-  movs <- tbl(con, "movimenti") |>
+rimborsi_abbinati <- function(con, utente, da, a = NULL, giorni_max = 7L) {
+  movs <- movimenti_utente(con, utente) |>
     filter(data_movimento >= !!da, !ignora, is.na(budget_id), is.na(viaggio_id)) |>
     select(id, data_movimento, importo)
   movs <- if (is.null(a)) {

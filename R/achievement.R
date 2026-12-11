@@ -10,17 +10,27 @@
 #' Il mese corrente e' giudicato sui giorni trascorsi finora (`in_corso`).
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @return Tibble con `mese` (Date), `stato`, `giorni_sforati` (intero),
 #'   `extra_sforati` (intero) e `in_corso` (logico), dal mese piu' recente al piu' vecchio.
-achievement_mesi <- function(con) {
-  primo <- tbl(con, "movimenti") |>
+achievement_mesi <- function(con, utente) {
+  primo <- movimenti_utente(con, utente) |>
     summarise(m = min(data_movimento, na.rm = TRUE)) |>
     pull(m) |>
     as.Date()
+  if (is.na(primo) || is.infinite(primo)) {
+    return(tibble(
+      mese = as.Date(character()),
+      stato = character(),
+      giorni_sforati = integer(),
+      extra_sforati = integer(),
+      in_corso = logical()
+    ))
+  }
   corrente <- as.Date(floor_date(today(), "month"))
   mesi <- seq(as.Date(floor_date(primo, "month")), corrente, by = "month")
 
-  con_budget <- tbl(con, "budgets_storico") |>
+  con_budget <- budgets_storico_utente(con, utente) |>
     filter(attivo) |>
     distinct(mese) |>
     pull(mese) |>
@@ -32,7 +42,7 @@ achievement_mesi <- function(con) {
         mese,
         \(m) {
           if (m %in% con_budget) {
-            nrow(sforamenti_giornalieri(con, m)$giorni)
+            nrow(sforamenti_giornalieri(con, utente, m)$giorni)
           } else {
             NA_integer_
           }
@@ -41,7 +51,7 @@ achievement_mesi <- function(con) {
       ),
       extra_sforati = vapply(
         mese,
-        \(m) if (m %in% con_budget) extra_sforati(con, m) else NA_integer_,
+        \(m) if (m %in% con_budget) extra_sforati(con, utente, m) else NA_integer_,
         integer(1)
       ),
       stato = case_when(

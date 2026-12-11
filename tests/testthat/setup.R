@@ -23,3 +23,9 @@ withr::defer(
 
 refresh <- reactiveVal(0)
 budgets_refresh <- reactiveVal(0)
+
+# Utente reale (sola lettura): il primo titolare di un conto.
+utente <- DBI::dbGetQuery(
+  con,
+  "SELECT min(utente_id) AS id FROM conti_utenti"
+)$id

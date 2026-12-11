@@ -23,11 +23,12 @@ aeroporto_pannello_ui <- function(id) {
 #'
 #' @param id Id del modulo (namespace).
 #' @param con Pool di connessioni al database ([db_connect()]).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
 #' @param viaggio_sel `reactive` con la riga del viaggio selezionato (vedi [viaggi_server()]).
 #' @param scelta_andata Reactive con l'andata scelta ([volo_server()]).
 #' @return Lista con il reactive `preventivo` (voce `Aeroporto` salvata).
-aeroporto_server <- function(id, con, refresh, viaggio_sel, scelta_andata) {
+aeroporto_server <- function(id, con, utente, refresh, viaggio_sel, scelta_andata) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -53,7 +54,7 @@ aeroporto_server <- function(id, con, refresh, viaggio_sel, scelta_andata) {
           textInput(
             ns("aer_indirizzo"),
             "Indirizzo di partenza",
-            value = indirizzo_partenza(con),
+            value = indirizzo_partenza(con, utente),
             placeholder = "es. Via Roma 1, Brescia"
           ),
           numericInput(
@@ -177,7 +178,7 @@ aeroporto_server <- function(id, con, refresh, viaggio_sel, scelta_andata) {
         )
         req(res)
         t <- res$tratta
-        imposta_indirizzo_partenza(con, indirizzo)
+        imposta_indirizzo_partenza(con, utente, indirizzo)
         carb_ped <- (t$carburante + t$pedaggi) * tratte
         importo <- carb_ped + parcheggio
         dettaglio <- paste(

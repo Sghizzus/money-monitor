@@ -2,7 +2,7 @@
 # il test fallisce se un output solleva un errore.
 
 viaggio_prova <- function() {
-  v <- viaggi_riepilogo(con)
+  v <- viaggi_riepilogo(con, utente)
   reactiveVal(v[1, ])
 }
 
@@ -13,15 +13,16 @@ test_that("info_aggiornamento", {
 })
 
 test_that("budgets_reattivi", {
-  b <- budgets_reattivi(con, refresh, budgets_refresh)
+  b <- budgets_reattivi(con, utente, refresh, budgets_refresh)
   expect_named(b, c("budgets_data", "budgets_config_data"), ignore.order = TRUE)
 })
 
 test_that("dashboard", {
-  b <- budgets_reattivi(con, refresh, budgets_refresh)
+  b <- budgets_reattivi(con, utente, refresh, budgets_refresh)
   testServer(
     dashboard_server,
-    args = list(con = con, refresh = refresh, budgets_data = b$budgets_data),
+    args = list(con = con,
+      utente = utente, refresh = refresh, budgets_data = b$budgets_data),
     {
       for (o in c(
         "guadagni_label",
@@ -39,11 +40,12 @@ test_that("dashboard", {
 })
 
 test_that("budget", {
-  b <- budgets_reattivi(con, refresh, budgets_refresh)
+  b <- budgets_reattivi(con, utente, refresh, budgets_refresh)
   testServer(
     budget_server,
     args = list(
       con = con,
+      utente = utente,
       refresh = refresh,
       budgets_refresh = budgets_refresh,
       budgets_data = b$budgets_data,
@@ -58,14 +60,15 @@ test_that("budget", {
 })
 
 test_that("movimenti", {
-  b <- budgets_reattivi(con, refresh, budgets_refresh)
+  b <- budgets_reattivi(con, utente, refresh, budgets_refresh)
   testServer(
     movimenti_server,
     args = list(
       con = con,
+      utente = utente,
       refresh = refresh,
       budgets_data = b$budgets_data,
-      viaggi_rv = reactiveVal(viaggi_riepilogo(con))
+      viaggi_rv = reactiveVal(viaggi_riepilogo(con, utente))
     ),
     {
       espandi(output$tbl_movimenti)
@@ -74,7 +77,7 @@ test_that("movimenti", {
 })
 
 test_that("viaggi", {
-  testServer(viaggi_server, args = list(con = con, refresh = refresh), {
+  testServer(viaggi_server, args = list(con = con, utente = utente, refresh = refresh), {
     for (o in c(
       "viaggi_nav",
       "testata_viaggio",
@@ -89,7 +92,8 @@ test_that("viaggi", {
 test_that("preventivo", {
   testServer(
     preventivo_server,
-    args = list(con = con, refresh = refresh, viaggio_sel = viaggio_prova()),
+    args = list(con = con,
+      utente = utente, refresh = refresh, viaggio_sel = viaggio_prova()),
     {
       espandi(output$riepilogo)
     }
@@ -112,6 +116,7 @@ test_that("aeroporto", {
     aeroporto_server,
     args = list(
       con = con,
+      utente = utente,
       refresh = refresh,
       viaggio_sel = viaggio_prova(),
       scelta_andata = reactiveVal(NULL)

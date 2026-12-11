@@ -35,11 +35,12 @@ movimenti_ui <- function(id) {
 #'
 #' @param id Id del modulo (namespace).
 #' @param con Pool di connessioni al database ([db_connect()]).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
 #' @param budgets_data Reactive dei budget attivi ([budgets_reattivi()]).
 #' @param viaggi_rv Reactive con il riepilogo dei viaggi ([viaggi_server()]).
 #' @return `NULL`, invisibilmente.
-movimenti_server <- function(id, con, refresh, budgets_data, viaggi_rv) {
+movimenti_server <- function(id, con, utente, refresh, budgets_data, viaggi_rv) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -48,7 +49,7 @@ movimenti_server <- function(id, con, refresh, budgets_data, viaggi_rv) {
 
     observe({
       refresh()
-      df <- tbl(con, "movimenti") |>
+      df <- movimenti_utente(con, utente) |>
         select(
           id,
           data_movimento,
@@ -209,11 +210,7 @@ movimenti_server <- function(id, con, refresh, budgets_data, viaggi_rv) {
 
     observeEvent(input$toggle_ignora, {
       info <- input$toggle_ignora
-      dbExecute(
-        con,
-        "UPDATE movimenti SET ignora = $1 WHERE id = $2",
-        list(info$valore, info$id)
-      )
+      annota_ignora(con, utente, info$id, info$valore)
       refresh(refresh() + 1)
     })
 
@@ -221,15 +218,7 @@ movimenti_server <- function(id, con, refresh, budgets_data, viaggi_rv) {
       info <- input$assegna_budget
       mantieni_pagina(TRUE)
       # budget_id e viaggio_id sono alternativi
-      dbExecute(
-        con,
-        "UPDATE movimenti SET budget_id = $1, viaggio_id = $2 WHERE id = $3",
-        list(
-          info$budget_id %||% NA_integer_,
-          info$viaggio_id %||% NA_integer_,
-          info$id
-        )
-      )
+      annota_assegnazione(con, utente, info$id, info$budget_id, info$viaggio_id)
       refresh(refresh() + 1)
     })
   })

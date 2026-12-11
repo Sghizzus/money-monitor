@@ -42,6 +42,10 @@ saldo_previsto <- function(saldi, data, prop = 0.75) {
 #'   viaggio), `speso` e `previsione` (logico: `TRUE` se il saldo e'
 #'   estrapolato, `FALSE` se e' quello attuale).
 budget_previsto <- function(saldi, data_partenza, perc, speso = 0) {
+  # Senza saldi (utente senza conti collegati) il budget e' zero
+  if (nrow(saldi) == 0) {
+    return(list(budget = 0, saldo = 0, speso = speso, previsione = FALSE))
+  }
   previsione <- !is.na(data_partenza) &&
     as.Date(data_partenza) > max(saldi$data)
   saldo <- saldo_previsto(saldi, data_partenza)

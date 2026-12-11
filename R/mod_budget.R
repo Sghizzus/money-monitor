@@ -118,12 +118,13 @@ budget_ui <- function(id) {
 #'
 #' @param id Id del modulo (namespace).
 #' @param con Pool di connessioni al database ([db_connect()]).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
 #' @param budgets_refresh `reactiveVal` contatore dei budget configurati.
 #' @param budgets_data,budgets_config_data Reactive restituiti da [budgets_reattivi()].
 #' @param guadagni_rv Reactive dei guadagni del mese ([dashboard_server()]).
 #' @return `NULL`, invisibilmente.
-budget_server <- function(id, con, refresh, budgets_refresh, budgets_data, budgets_config_data, guadagni_rv) {
+budget_server <- function(id, con, utente, refresh, budgets_refresh, budgets_data, budgets_config_data, guadagni_rv) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -134,7 +135,7 @@ budget_server <- function(id, con, refresh, budgets_refresh, budgets_data, budge
     # Mesi per cui esiste uno snapshot di configurazione (il piu' recente per primo)
     observe({
       refresh()
-      mesi <- tbl(con, "budgets_storico") |>
+      mesi <- budgets_storico_utente(con, utente) |>
         distinct(mese) |>
         arrange(desc(mese)) |>
         pull(mese) |>
@@ -166,13 +167,13 @@ budget_server <- function(id, con, refresh, budgets_refresh, budgets_data, budge
 
       if (corrente) {
         guadagni <- guadagni_rv()$valore
-        stipendio <- guadagni_del_mese(con)
+        stipendio <- guadagni_del_mese(con, utente)
         budgets_mese <- budgets_data()
       } else {
         # Mese passato: configurazione storicizzata e stipendio effettivo
-        guadagni <- stipendi_per_mese(con, da, a)$tot |> sum()
+        guadagni <- stipendi_per_mese(con, utente, da, a)$tot |> sum()
         stipendio <- guadagni
-        budgets_mese <- tbl(con, "budgets_storico") |>
+        budgets_mese <- budgets_storico_utente(con, utente) |>
           filter(mese == !!da, attivo) |>
           transmute(
             id = budget_id,
@@ -191,39 +192,45 @@ budget_server <- function(id, con, refresh, budgets_refresh, budgets_data, budge
         guadagni,
         stipendio,
         budgets_mese,
-        saldo = saldo_inizio_mese(con, da)
+        saldo = saldo_inizio_mese(con, utente, da)
       )
 
       # Spese assegnate a ciascun budget dal giorno dello stipendio
       spese_per_budget <- dbGetQuery(
         con,
-        "SELECT budget_id, SUM(-importo) AS speso
-         FROM movimenti
-         WHERE data_movimento >= $1::date
-           AND data_movimento < $2::date
-           AND NOT ignora
-           AND budget_id IS NOT NULL
-         GROUP BY budget_id",
+        sprintf(
+          "SELECT budget_id, SUM(-importo) AS speso
+           FROM (%s) m
+           WHERE data_movimento >= $1::date
+             AND data_movimento < $2::date
+             AND NOT ignora
+             AND budget_id IS NOT NULL
+           GROUP BY budget_id",
+          sql_movimenti_utente(utente)
+        ),
         params = list(da_str, a_str)
       )
 
       # Spese correnti (non assegnate) dal giorno dello stipendio
       spese_correnti <- dbGetQuery(
         con,
-        "SELECT COALESCE(SUM(-importo), 0) AS speso
-         FROM movimenti
-         WHERE data_movimento >= $1::date
-           AND data_movimento < $2::date
-           AND importo < 0
-           AND NOT ignora
-           AND budget_id IS NULL AND viaggio_id IS NULL",
+        sprintf(
+          "SELECT COALESCE(SUM(-importo), 0) AS speso
+           FROM (%s) m
+           WHERE data_movimento >= $1::date
+             AND data_movimento < $2::date
+             AND importo < 0
+             AND NOT ignora
+             AND budget_id IS NULL AND viaggio_id IS NULL",
+          sql_movimenti_utente(utente)
+        ),
         params = list(da_str, a_str)
       )$speso
       # Tolgo le uscite compensate da un rimborso dello stesso importo
       spese_correnti <- spese_correnti -
         sum(
           -filter(
-            rimborsi_abbinati(con, as.Date(da_str), as.Date(a_str)),
+            rimborsi_abbinati(con, utente, as.Date(da_str), as.Date(a_str)),
             importo < 0
           )$importo
         )
@@ -357,10 +364,10 @@ budget_server <- function(id, con, refresh, budgets_refresh, budgets_data, budge
       # Archivia invece di cancellare: cosi' i movimenti passati mantengono il budget
       dbExecute(
         con,
-        "UPDATE budgets SET attivo = FALSE WHERE id = $1",
-        list(b$id)
+        "UPDATE budgets SET attivo = FALSE WHERE id = $1 AND utente_id = $2",
+        list(b$id, id_utente(utente))
       )
-      sincronizza_budgets_storico(con)
+      sincronizza_budgets_storico(con, utente)
       budgets_refresh(budgets_refresh() + 1)
       refresh(refresh() + 1)
     })
@@ -374,25 +381,8 @@ budget_server <- function(id, con, refresh, budgets_refresh, budgets_data, budge
       if (is.null(b)) {
         dbExecute(
           con,
-          "INSERT INTO budgets (nome, ordine, tipo, valore, accantonamento, auto_consuntivo, extra)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)",
-          list(
-            nome,
-            input$budget_ordine,
-            input$budget_tipo,
-            input$budget_valore,
-            input$budget_accantonamento,
-            input$budget_auto_consuntivo,
-            input$budget_extra
-          )
-        )
-      } else {
-        dbExecute(
-          con,
-          "UPDATE budgets
-           SET nome=$1, ordine=$2, tipo=$3, valore=$4, accantonamento=$5,
-               auto_consuntivo=$6, extra=$7
-           WHERE id=$8",
+          "INSERT INTO budgets (nome, ordine, tipo, valore, accantonamento, auto_consuntivo, extra, utente_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
           list(
             nome,
             input$budget_ordine,
@@ -401,12 +391,31 @@ budget_server <- function(id, con, refresh, budgets_refresh, budgets_data, budge
             input$budget_accantonamento,
             input$budget_auto_consuntivo,
             input$budget_extra,
-            b$id
+            id_utente(utente)
+          )
+        )
+      } else {
+        dbExecute(
+          con,
+          "UPDATE budgets
+           SET nome=$1, ordine=$2, tipo=$3, valore=$4, accantonamento=$5,
+               auto_consuntivo=$6, extra=$7
+           WHERE id=$8 AND utente_id=$9",
+          list(
+            nome,
+            input$budget_ordine,
+            input$budget_tipo,
+            input$budget_valore,
+            input$budget_accantonamento,
+            input$budget_auto_consuntivo,
+            input$budget_extra,
+            b$id,
+            id_utente(utente)
           )
         )
       }
 
-      sincronizza_budgets_storico(con)
+      sincronizza_budgets_storico(con, utente)
       removeModal()
       budgets_refresh(budgets_refresh() + 1)
       refresh(refresh() + 1)

@@ -13,11 +13,11 @@ test_that("saldo_previsto estrapola il trend e usa l'ultimo saldo per date passa
 })
 
 test_that("spese_per_voce legge dal DB e associa_spesa_voce valida gli input", {
-  r <- spese_per_voce(con, -1)
+  r <- spese_per_voce(con, utente, -1)
   expect_named(r, c("voce", "importo"))
   expect_equal(nrow(r), 0)
-  expect_error(associa_spesa_voce(con, "Conto", 1, "Inesistente"))
-  expect_error(associa_spesa_voce(con, "Altro", 1, "Volo"))
+  expect_error(associa_spesa_voce(con, utente, "Conto", 1, "Inesistente"))
+  expect_error(associa_spesa_voce(con, utente, "Altro", 1, "Volo"))
 })
 
 test_that("budget_previsto somma le spese gia' sostenute per il viaggio", {

@@ -42,10 +42,10 @@ function(input, output, session) {
       if (is.null(utente)) {
         return(vai("limite"))
       }
-      if (utente$stato != "attivo") {
+      if (utente$stato == "sospeso") {
         showModal(modalDialog(
-          title = "Account in attesa",
-          "Il tuo account e' stato creato ma non e' ancora attivo.",
+          title = "Account sospeso",
+          "Il tuo account e' sospeso.",
           footer = actionButton("esci_modale", "Esci"),
           easyClose = FALSE
         ))
@@ -53,29 +53,46 @@ function(input, output, session) {
         return()
       }
 
+      u <- utente$id
       refresh <- reactiveVal(0)
       budgets_refresh <- reactiveVal(0)
 
       # Garantisce lo snapshot storico del mese corrente (anche a cambio mese)
-      sincronizza_budgets_storico(con)
+      sincronizza_budgets_storico(con, u)
 
       info_aggiornamento_server("info", con)
 
-      budget <- budgets_reattivi(con, refresh, budgets_refresh)
-      dashboard <- dashboard_server("dashboard", con, refresh, budget$budgets_data)
+      if (
+        nrow(dbGetQuery(
+          con,
+          "SELECT 1 FROM conti_utenti WHERE utente_id = $1 LIMIT 1",
+          params = list(u)
+        )) == 0
+      ) {
+        showNotification(
+          "Nessun conto bancario collegato: le schede restano vuote finche' non colleghi un conto.",
+          type = "message",
+          duration = NULL
+        )
+      }
+
+      budget <- budgets_reattivi(con, u, refresh, budgets_refresh)
+      dashboard <- dashboard_server("dashboard", con, u, refresh, budget$budgets_data)
       budget_server(
         "budget",
         con,
+        u,
         refresh,
         budgets_refresh,
         budget$budgets_data,
         budget$budgets_config_data,
         dashboard$guadagni_rv
       )
-      viaggi <- viaggi_server("viaggi", con, refresh)
+      viaggi <- viaggi_server("viaggi", con, u, refresh)
       movimenti_server(
         "movimenti",
         con,
+        u,
         refresh,
         budget$budgets_data,
         viaggi$viaggi_rv

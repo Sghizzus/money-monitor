@@ -29,7 +29,7 @@ test_that("utente_da_claims crea, aggiorna e limita le registrazioni", {
   )
   u <- utente_da_claims(con, claims)
   expect_true(u$nuovo)
-  expect_equal(u$stato, "onboarding")
+  expect_equal(u$stato, "attivo")
 
   u2 <- utente_da_claims(con, modifyList(claims, list(name = "Nuovo nome")))
   expect_false(u2$nuovo)

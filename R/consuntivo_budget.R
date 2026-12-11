@@ -7,6 +7,7 @@
 #' dati (prima dell'inizio dello storico) non abbassano la media.
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param budget_ids Vettore di id di budget.
 #' @param mese Primo giorno del mese di riferimento (Date). Default: mese corrente.
 #' @param n Numero di mesi precedenti da mediare. Default 3.
@@ -14,6 +15,7 @@
 #'   di `budget_ids`.
 consuntivo_medio <- function(
   con,
+  utente,
   budget_ids,
   mese = floor_date(today(), "month"),
   n = 3
@@ -21,7 +23,7 @@ consuntivo_medio <- function(
   a <- as.Date(mese)
   da <- as.Date(a %m-% months(n))
 
-  mov <- tbl(con, "movimenti") |>
+  mov <- movimenti_utente(con, utente) |>
     filter(!ignora, data_movimento >= !!da, data_movimento < !!a) |>
     select(data_movimento, importo, budget_id) |>
     collect()

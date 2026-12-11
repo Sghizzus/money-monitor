@@ -10,27 +10,28 @@
 #' tenendo quelli per cui la cumulata supera la soglia del giorno.
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param mese Primo giorno del mese da analizzare (NULL = mese corrente). Per i
 #'   mesi passati si usano la configurazione storicizzata e lo stipendio
 #'   effettivo del mese, come nella ripartizione del tab Budget.
 #' @return Lista con `giorni` (una riga per giorno sforato: data, speso, soglia,
 #'   eccesso) e `movimenti` (movimenti responsabili: data, movimento, importo).
-sforamenti_giornalieri <- function(con, mese = NULL) {
+sforamenti_giornalieri <- function(con, utente, mese = NULL) {
   periodo <- periodo_attuale(con)
   corrente <- is.null(mese) || as.Date(mese) == as.Date(periodo$da)
 
   if (corrente) {
     da <- periodo$da
     a <- periodo$a
-    guadagni <- guadagni_del_mese(con, solo_stipendio = FALSE)
-    stipendio <- guadagni_del_mese(con)
-    budgets_df <- tbl(con, "budgets") |> filter(attivo) |> collect()
+    guadagni <- guadagni_del_mese(con, utente, solo_stipendio = FALSE)
+    stipendio <- guadagni_del_mese(con, utente)
+    budgets_df <- budgets_utente(con, utente) |> filter(attivo) |> collect()
   } else {
     da <- as.Date(mese)
     a <- as.Date(da %m+% months(1))
-    guadagni <- sum(stipendi_per_mese(con, da, a)$tot)
+    guadagni <- sum(stipendi_per_mese(con, utente, da, a)$tot)
     stipendio <- guadagni
-    budgets_df <- tbl(con, "budgets_storico") |>
+    budgets_df <- budgets_storico_utente(con, utente) |>
       filter(mese == !!da, attivo) |>
       transmute(
         id = budget_id,
@@ -67,7 +68,7 @@ sforamenti_giornalieri <- function(con, mese = NULL) {
   n <- as.integer(a - da)
   oggi <- if (corrente) as.integer(today() - da) + 1L else n
 
-  spese <- tbl(con, "movimenti") |>
+  spese <- movimenti_utente(con, utente) |>
     filter(
       data_movimento >= !!da,
       data_movimento < !!(if (corrente) today() + 1 else a),
@@ -79,7 +80,7 @@ sforamenti_giornalieri <- function(con, mese = NULL) {
     select(id, data_movimento, movimento, importo) |>
     collect() |>
     anti_join(
-      rimborsi_abbinati(con, da, if (corrente) NULL else a),
+      rimborsi_abbinati(con, utente, da, if (corrente) NULL else a),
       by = "id"
     ) |>
     mutate(
@@ -124,13 +125,14 @@ sforamenti_giornalieri <- function(con, mese = NULL) {
 #' configurazione storicizzata (`budgets_storico`).
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @return Vettore di date.
-giorni_sforati <- function(con) {
-  mesi <- tbl(con, "budgets_storico") |>
+giorni_sforati <- function(con, utente) {
+  mesi <- budgets_storico_utente(con, utente) |>
     distinct(mese) |>
     pull(mese) |>
     as.Date()
   mesi |>
-    lapply(\(m) sforamenti_giornalieri(con, m)$giorni$data) |>
+    lapply(\(m) sforamenti_giornalieri(con, utente, m)$giorni$data) |>
     (\(x) do.call(c, c(list(as.Date(character())), x)))()
 }

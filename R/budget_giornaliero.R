@@ -6,20 +6,21 @@
 #' registrate dall'inizio del mese a ieri.
 #'
 #' @param con Connessione al database (oggetto DBI/pool).
+#' @param utente Id dell'utente proprietario dei dati.
 #'
 #' @return Valore numerico non negativo (€): budget giornaliero consigliato.
 #'   Restituisce \code{0} se le spese hanno esaurito il margine disponibile.
 #'
 #' @seealso [periodo_attuale()], [calcola_budgets()], [guadagni_del_mese()]
 
-budget_giornaliero <- function(con) {
+budget_giornaliero <- function(con, utente) {
   periodo <- periodo_attuale(con)
   da <- periodo$da
   a <- periodo$a
 
-  guadagni <- guadagni_del_mese(con, solo_stipendio = FALSE)
-  stipendio <- guadagni_del_mese(con)
-  budgets_df <- tbl(con, "budgets") |> filter(attivo) |> collect()
+  guadagni <- guadagni_del_mese(con, utente, solo_stipendio = FALSE)
+  stipendio <- guadagni_del_mese(con, utente)
+  budgets_df <- budgets_utente(con, utente) |> filter(attivo) |> collect()
 
   calc <- calcola_budgets(guadagni, stipendio, budgets_df)
   budget <- if (nrow(calc) == 0) guadagni else last(calc$residuo_dopo)
@@ -28,7 +29,7 @@ budget_giornaliero <- function(con) {
   giorno_corrente <- as.integer(today() - da) + 1L # giorno 1-indexed nel periodo
 
   # Spese non assegnate ad alcun budget, dall'inizio del mese a ieri
-  spese <- tbl(con, "movimenti") |>
+  spese <- movimenti_utente(con, utente) |>
     filter(
       data_movimento >= !!da,
       data_movimento < today(),
@@ -39,7 +40,7 @@ budget_giornaliero <- function(con) {
     ) |>
     select(id, data_movimento, importo) |>
     collect() |>
-    anti_join(rimborsi_abbinati(con, da), by = "id") |>
+    anti_join(rimborsi_abbinati(con, utente, da), by = "id") |>
     mutate(giorno = as.integer(data_movimento - da) + 1L) |>
     group_by(giorno) |>
     summarise(importo = sum(-importo, na.rm = TRUE))

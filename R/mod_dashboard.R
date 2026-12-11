@@ -71,16 +71,17 @@ dashboard_ui <- function(id) {
 #'
 #' @param id Id del modulo (namespace).
 #' @param con Pool di connessioni al database ([db_connect()]).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
 #' @param budgets_data Reactive dei budget attivi ([budgets_reattivi()]).
 #' @return Lista con il reactive `guadagni_rv`, usato anche dalla scheda Budget.
-dashboard_server <- function(id, con, refresh, budgets_data) {
+dashboard_server <- function(id, con, utente, refresh, budgets_data) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
     guadagni_rv <- reactive({
       refresh()
-      guadagni_info(con, solo_stipendio = FALSE)
+      guadagni_info(con, utente, solo_stipendio = FALSE)
     })
 
     output$guadagni_label <- renderText({
@@ -105,7 +106,7 @@ dashboard_server <- function(id, con, refresh, budgets_data) {
 
     output$budget_spendibile <- renderText({
       guadagni <- guadagni_rv()$valore
-      stipendio <- guadagni_del_mese(con)
+      stipendio <- guadagni_del_mese(con, utente)
       calc <- calcola_budgets(guadagni, stipendio, budgets_data())
       spendibile <- if (nrow(calc) == 0) guadagni else last(calc$residuo_dopo)
       fmt_eur(spendibile)
@@ -113,12 +114,12 @@ dashboard_server <- function(id, con, refresh, budgets_data) {
 
     output$budget_giorn <- renderText({
       refresh()
-      fmt_eur(budget_giornaliero(con))
+      fmt_eur(budget_giornaliero(con, utente))
     })
 
     regali_rv <- reactive({
       refresh()
-      extra_mese(con, floor_date(today(), "month")) |>
+      extra_mese(con, utente, floor_date(today(), "month")) |>
         filter(nome == "Regali")
     })
 
@@ -142,12 +143,12 @@ dashboard_server <- function(id, con, refresh, budgets_data) {
 
     output$grafico <- renderPlot({
       refresh()
-      grafico_saldo(con)
+      grafico_saldo(con, utente)
     })
 
     output$grafico_mensile <- renderPlot({
       refresh()
-      grafico_mensile(con)
+      grafico_mensile(con, utente)
     })
 
     output$tbl_sforamenti <- renderDT({
@@ -155,6 +156,7 @@ dashboard_server <- function(id, con, refresh, budgets_data) {
       req(input$anno, input$mese)
       r <- sforamenti_giornalieri(
         con,
+        utente,
         make_date(as.integer(input$anno), as.integer(input$mese), 1)
       )
       esc <- htmltools::htmlEscape
@@ -201,7 +203,7 @@ dashboard_server <- function(id, con, refresh, budgets_data) {
     output$achievement_mesi <- renderUI({
       refresh()
       colori <- c(rispettato = "#2e9e5b", sforato = "#d64545", nd = "#b8bcc2")
-      df <- achievement_mesi(con)
+      df <- achievement_mesi(con, utente)
       quadrati <- lapply(seq_len(nrow(df)), function(i) {
         r <- df[i, ]
         dettaglio <- switch(

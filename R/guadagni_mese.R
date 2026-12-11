@@ -13,23 +13,22 @@ periodo_attuale <- function(con) {
   list(da = as.Date(da), a = as.Date(a))
 }
 
-#' IBAN del datore di lavoro (Unione Provinciale), usato per riconoscere lo stipendio
-IBAN_STIPENDIO <- "IT87O0830401813000013086658"
 
 #' Stipendio per mese di calendario
 #'
 #' Somma, per ciascun mese di `data_movimento`, dei movimenti in entrata il cui
 #' IBAN ordinante (`debtor_iban`) e' quello del datore di lavoro
-#' ([IBAN_STIPENDIO]).
+#' (impostazione `iban_stipendio`, vedi [iban_stipendio()]).
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param da,a Estremi dell'intervallo (`da` incluso, `a` escluso).
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
 #' @return Data frame con colonne `mese` (Date) e `tot` (numeric).
-stipendi_per_mese <- function(con, da, a, includi_ignorati = FALSE) {
-  tbl(con, "movimenti") |>
+stipendi_per_mese <- function(con, utente, da, a, includi_ignorati = FALSE) {
+  movimenti_utente(con, utente) |>
     filter(
-      debtor_iban == !!IBAN_STIPENDIO,
+      debtor_iban == !!iban_stipendio(con, utente),
       importo > 0,
       data_movimento >= !!da,
       data_movimento < !!a,
@@ -47,24 +46,26 @@ stipendi_per_mese <- function(con, da, a, includi_ignorati = FALSE) {
 #' arrivato. Considera solo i mesi in cui uno stipendio e' presente.
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
 #' @return Media dello stipendio degli ultimi 3 mesi (\code{NaN} se non ce ne sono).
 
-media_ultimi_3_mesi <- function(con, includi_ignorati = FALSE) {
+media_ultimi_3_mesi <- function(con, utente, includi_ignorati = FALSE) {
   da <- as.Date(floor_date(today() %m-% months(3), "month"))
   a <- as.Date(floor_date(today(), "month"))
 
-  mean(stipendi_per_mese(con, da, a, includi_ignorati)$tot)
+  mean(stipendi_per_mese(con, utente, da, a, includi_ignorati)$tot)
 }
 
 #' Calcola i guadagni del mese con metadato di stima
 #'
 #' I guadagni del mese sono lo stipendio, identificato dall'IBAN del datore di
-#' lavoro ([IBAN_STIPENDIO]); gli altri movimenti positivi (rimborsi, giroconti,
+#' lavoro (impostazione `iban_stipendio`, vedi [iban_stipendio()]); gli altri movimenti positivi (rimborsi, giroconti,
 #' ecc.) non contano. Se nel mese lo stipendio non e' ancora arrivato, si
 #' ripiega sulla media degli ultimi 3 mesi completi e si segnala la stima.
 #'
 #' @param con Connessione al database.
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
 #' @param solo_stipendio Mantenuto per compatibilita': ora i guadagni sono sempre
 #'   e solo lo stipendio.
@@ -77,18 +78,19 @@ media_ultimi_3_mesi <- function(con, includi_ignorati = FALSE) {
 
 guadagni_info <- function(
   con,
+  utente,
   includi_ignorati = FALSE,
   solo_stipendio = TRUE
 ) {
   periodo <- periodo_attuale(con)
 
   tot <- sum(
-    stipendi_per_mese(con, periodo$da, periodo$a, includi_ignorati)$tot
+    stipendi_per_mese(con, utente, periodo$da, periodo$a, includi_ignorati)$tot
   )
   stimato <- tot == 0
 
   if (stimato) {
-    tot <- media_ultimi_3_mesi(con, includi_ignorati)
+    tot <- media_ultimi_3_mesi(con, utente, includi_ignorati)
   }
 
   list(valore = coalesce(tot, 0), stimato = stimato)
@@ -101,14 +103,16 @@ guadagni_info <- function(
 #' mesi (vedi [guadagni_info()] per ottenere anche il flag di stima).
 #'
 #' @param con Connessione al database (oggetto DBI connection).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
 #' @return Valore numerico: guadagni del mese (reali o stimati).
 #' @seealso [guadagni_info()], [periodo_attuale()]
 
 guadagni_del_mese <- function(
   con,
+  utente,
   includi_ignorati = FALSE,
   solo_stipendio = TRUE
 ) {
-  guadagni_info(con, includi_ignorati, solo_stipendio)$valore
+  guadagni_info(con, utente, includi_ignorati, solo_stipendio)$valore
 }

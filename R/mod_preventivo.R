@@ -43,10 +43,11 @@ preventivo_ui <- function(id) {
 #'
 #' @param id Id del modulo (namespace).
 #' @param con Pool di connessioni al database ([db_connect()]).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param refresh `reactiveVal` contatore: va incrementato dopo ogni modifica ai dati per ridisegnare le viste.
 #' @param viaggio_sel `reactive` con la riga del viaggio selezionato (vedi [viaggi_server()]).
 #' @return `NULL`, invisibilmente.
-preventivo_server <- function(id, con, refresh, viaggio_sel) {
+preventivo_server <- function(id, con, utente, refresh, viaggio_sel) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
 
@@ -54,6 +55,7 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
     aeroporto <- aeroporto_server(
       "aeroporto",
       con,
+      utente,
       refresh,
       viaggio_sel,
       volo$scelta_andata
@@ -70,15 +72,15 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
     )
 
     # Saldi storici e percentuale: non dipendono dal preventivo, si calcolano una volta
-    saldi <- reactive(saldo_giornaliero(con, mesi = 12))
-    perc <- reactive(perc_viaggi(con))
+    saldi <- reactive(saldo_giornaliero(con, utente, mesi = 12))
+    perc <- reactive(perc_viaggi(con, utente))
 
     # Spese effettive associate alle voci (movimenti e spese manuali)
     effettive <- reactive({
       refresh()
       v <- viaggio_sel()
       req(v)
-      spese_per_voce(con, v$id, v$viaggiatori)
+      spese_per_voce(con, utente, v$id, v$viaggiatori)
     })
 
     # Se per la voce ci sono spese effettive, il loro totale sostituisce la stima
@@ -280,7 +282,7 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       observeEvent(input[[id_btn]], {
         v <- viaggio_sel()
         req(v)
-        rimuovi_voce_preventivo(con, v$id, rimovibili[[id_btn]])
+        rimuovi_voce_preventivo(con, utente, v$id, rimovibili[[id_btn]])
         refresh(refresh() + 1)
       })
     })

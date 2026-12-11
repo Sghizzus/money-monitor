@@ -23,11 +23,35 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   `common`), `APP_URL` (URL esatto del redirect URI; in locale `http://localhost:8100`).
 - `ui.R` e' `function(request)`: senza `?code` pagina di accesso, con `?code` la navbar. `server.R`
   verifica lo `state` firmato (HMAC, prefisso `ms:`, scade in 10 min), identifica l'utente e avvia i moduli
-  solo se `stato = 'attivo'`; altrimenti rimanda all'accesso o mostra "Account in attesa".
-- Tabella `utenti` (identita' = `tid` + `sub`; stato onboarding/attivo/sospeso). Registrazione aperta con
-  limite di 5 nuovi account all'ora; i nuovi utenti si attivano a mano (`UPDATE utenti SET stato='attivo'`).
-- Piano completo (fasi 2 e 3: conti per utente, annotazioni per utente, onboarding, chiavi API proprie):
-  `~/.posit/assistant/plans/2026-12-11-1921-autenticazione-e-conti-per-utente.md`. Per ora i dati sono ancora globali.
+  solo se lo stato non e' `sospeso`; altrimenti rimanda all'accesso o mostra "Account sospeso".
+- Tabella `utenti` (identita' = `tid` + `sub`; stato attivo/sospeso, `onboarding` non usato per ora). Registrazione
+  aperta con limite di 5 nuovi account all'ora; i nuovi utenti sono attivi subito e, senza conti, vedono schede vuote.
+- Piano completo (fase 3: onboarding con collegamento bancario dall'app, job multi-sessione, chiavi API proprie
+  cifrate, scadenza consensi, cancellazione account):
+  `~/.posit/assistant/plans/2026-12-11-1921-autenticazione-e-conti-per-utente.md`. App pensata per un uso privato
+  (io e la mia fidanzata); la fase 3 e' solo predisposizione a un eventuale pubblico piu' ampio.
+
+## Dati per utente (R/accesso_dati.R, sql/separazione_utenti.sql)
+- Ogni dato e' di un utente. `conti` + `conti_utenti` dicono quali conti vede l'utente (il conto in comune ha una riga per
+  titolare). `budgets`, `budgets_storico`, `viaggi` e `impostazioni` (PK `utente_id`, `chiave`) hanno `utente_id`;
+  `viaggi_spese` e `viaggi_preventivi` ereditano il proprietario dal viaggio.
+- Le annotazioni dei movimenti (`ignora`, `budget_id`, `viaggio_id`, `preventivo_voce`) stanno in
+  `movimenti_annotazioni` (PK `movimento_id`, `utente_id`): il conto in comune ha annotazioni separate per utente.
+  Le colonne omonime su `movimenti` sono legacy e non si usano piu'.
+- Mai leggere `movimenti`, `saldi`, `budgets`, `budgets_storico` direttamente: usare `movimenti_utente()`,
+  `saldi_utente()`, `budgets_utente()`, `budgets_storico_utente()` (dbplyr) o `sql_movimenti_utente()` (subquery SQL).
+  Le scritture passano da `annota_ignora()`, `annota_assegnazione()`, `associa_spesa_voce()`, e ogni
+  UPDATE/DELETE su budget e viaggi filtra per `utente_id`. Impostazioni con `impostazione()` / `imposta()`.
+- `utente` (id) e' il secondo argomento di tutte le funzioni di dominio e dei moduli dashboard, budget, movimenti,
+  viaggi, preventivo, aeroporto (`server.R` lo ricava dal login). Gli altri sottomoduli ricevono solo il viaggio
+  scelto (sempre dell'utente, perche' deriva da `viaggi_riepilogo()`).
+- L'IBAN dello stipendio e' l'impostazione `iban_stipendio` (senza, nessun movimento conta come stipendio).
+- Utente senza conti: `saldo_giornaliero()` restituisce una tabella vuota, `saldo_attuale()` NA.
+- Il job (`aggiorna_db`) scrive solo `movimenti`/`saldi` per `account_uid`; l'assegnazione automatica ai budget
+  (`REGOLE_BUDGET_AUTO`) crea annotazioni per ogni titolare del conto (`assegna_budget_automatico()`, budget per nome).
+  Un conto nuovo va inserito a mano in `conti` e `conti_utenti` finche' non c'e' l'onboarding (fase 3);
+  `eb_session` resta con una sola riga (`id = 1`) e il job va ridistribuito su Azure per usare il nuovo codice.
+- Test di isolamento: `tests/testthat/test-isolamento.R` (due utenti di prova in transazione con rollback).
 
 ## Struttura dell'app (4 schede, ciascuna un modulo Shiny)
 - Codice organizzato come `global.R` (pacchetti), `ui.R`, `server.R` (solo collegamento
@@ -59,7 +83,7 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - Il job di aggiornamento e' in `R/aggiorna_db.R` / `run.R` (con `eb_client.R`,
   `eb_sessione.R`, `eb_schedule.R`). Le transazioni possono arrivare in ritardo con
   `value_date` retrodatata: sposta spese su giorni passati e cambia il budget odierno.
-- Tabella `impostazioni` (chiave/valore): `viaggi_perc_saldo`, `viaggi_indirizzo_partenza`.
+- Tabella `impostazioni` (per utente, chiave/valore): `viaggi_perc_saldo`, `viaggi_indirizzo_partenza`, `iban_stipendio`.
 
 ## Budget giornaliero (`R/budget_giornaliero.R`)
 - Budget = guadagni del mese meno i budget configurati (residuo di `calcola_budgets`),

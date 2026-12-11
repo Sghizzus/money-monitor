@@ -16,30 +16,35 @@
 #' nei giorni senza movimenti il saldo resta quello del giorno prima.
 #'
 #' @param con Connessione al database (oggetto DBI connection).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param mesi Numero massimo di mesi da mostrare. Default 12.
 #'
 #' @return Un data frame con colonne `data` (Date) e `saldo` (numeric), una
 #'   riga per giorno.
-saldo_giornaliero <- function(con, mesi = 12) {
+saldo_giornaliero <- function(con, utente, mesi = 12) {
   # Ultimo saldo contabile di ciascun conto
-  ancora <- tbl(con, "saldi") |>
+  ancora <- saldi_utente(con, utente) |>
     filter(balance_type == "CLBD") |>
     select(account_uid, amount, fetched_at) |>
     collect() |>
     slice_max(fetched_at, n = 1, by = account_uid, with_ties = FALSE)
 
+  vuoto <- tibble(data = as.Date(character()), saldo = numeric())
   if (nrow(ancora) == 0) {
-    stop("Nessun saldo contabile (CLBD) nella tabella saldi.", call. = FALSE)
+    return(vuoto)
   }
   saldo_attuale <- sum(ancora$amount)
 
   # Movimento netto per giorno di contabilizzazione
-  netto <- tbl(con, "movimenti") |>
+  netto <- movimenti_utente(con, utente) |>
     transmute(data = coalesce(booking_date, value_date, transaction_date), importo) |>
     filter(!is.na(data)) |>
     collect() |>
     summarise(netto = sum(importo), .by = data)
 
+  if (nrow(netto) == 0) {
+    return(vuoto)
+  }
   inizio <- max(as.Date(today() %m-% months(mesi)), min(netto$data))
 
   tibble(data = seq(min(netto$data), today(), by = "day")) |>
@@ -59,6 +64,7 @@ saldo_giornaliero <- function(con, mesi = 12) {
 #' stato sforato (vedi [giorni_sforati()]) hanno un punto rosso.
 #'
 #' @param con Connessione al database (oggetto DBI connection).
+#' @param utente Id dell'utente proprietario dei dati.
 #' @param mesi Numero massimo di mesi da mostrare. Default 12.
 #'
 #' @return Un oggetto ggplot, con etichette in euro.
@@ -69,9 +75,9 @@ saldo_giornaliero <- function(con, mesi = 12) {
 #' grafico_saldo(con)
 #' }
 
-grafico_saldo <- function(con, mesi = 12) {
-  saldo <- saldo_giornaliero(con, mesi)
-  sforati <- filter(saldo, data %in% giorni_sforati(con))
+grafico_saldo <- function(con, utente, mesi = 12) {
+  saldo <- saldo_giornaliero(con, utente, mesi)
+  sforati <- filter(saldo, data %in% giorni_sforati(con, utente))
 
   ggplot(saldo, aes(data, saldo)) +
     geom_line() +
