@@ -69,9 +69,14 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       alloggio$preventivo
     )
 
+    # Saldi storici e percentuale: non dipendono dal preventivo, si calcolano una volta
+    saldi <- reactive(saldo_giornaliero(con, mesi = 12))
+    perc <- reactive(perc_viaggi(con))
+
     output$riepilogo <- renderUI({
       v <- viaggio_sel()
       req(v)
+      bp <- budget_previsto(saldi(), v$data_andata, perc())
       p_volo <- volo$preventivo()
       p_aer <- aeroporto$preventivo()
       p_all <- alloggio$preventivo()
@@ -116,6 +121,7 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
         )
       }
 
+      sforato <- totale > bp$budget
       riepilogo <- tagList(
         layout_column_wrap(
           width = 1 / 3,
@@ -135,6 +141,35 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
             value = fmt_eur(totale),
             theme = "light",
             showcase = bs_icon("people")
+          ),
+          value_box(
+            title = if (bp$previsione) {
+              "Budget previsto alla partenza"
+            } else {
+              "Budget attuale"
+            },
+            value = fmt_eur(bp$budget),
+            theme = if (sforato) "danger" else "success",
+            showcase = bs_icon("wallet2"),
+            p(
+              class = "small mb-0",
+              paste0(
+                round(perc(), 1),
+                "% del saldo ",
+                if (bp$previsione) "previsto" else "attuale",
+                " (",
+                fmt_eur(bp$saldo),
+                ")"
+              )
+            ),
+            if (sforato) {
+              p(
+                class = "fw-bold mb-0",
+                bs_icon("exclamation-triangle-fill"),
+                " Il preventivo supera il budget previsto: il viaggio va oltre ",
+                "le capacita' del conto ed e' sconsigliato."
+              )
+            }
           )
         ),
         if (nrow(p_volo) > 0) {

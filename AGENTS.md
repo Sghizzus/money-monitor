@@ -132,6 +132,15 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   partono da data_ritorno - data_andata + 1. Il campo carburante c'e' solo con il noleggio.
 - La chiave va impostata anche su Connect Cloud (variabile d'ambiente dell'app).
 
+### Budget previsto (`R/previsione_saldo.R`)
+- Value box nel riepilogo del preventivo. Budget previsto = `viaggi_perc_saldo`% (default
+  33,333, impostazione utente) del saldo previsto alla `data_andata`. Il saldo si prevede con
+  `lm(saldo ~ poly(data, 2))` sugli ultimi tre quarti dei saldi giornalieri (`saldo_giornaliero`);
+  niente stagionalita'. Senza data o con data passata si usa il saldo attuale.
+- Se il totale del preventivo supera il budget previsto, la carta diventa rossa con un avviso
+  (viaggio sconsigliato). Il budget non scende mai sotto zero. La qualita' della previsione
+  (l'estrapolazione quadratica diverge a distanza di mesi) va rivista.
+
 ## Test
 - `tests/testthat/` (`setup.R` carica app e DB reale, solo letture; `test-moduli.R` avvia
   ogni modulo con `testServer`). Eseguirli in un processo separato con timeout (`callr`).
