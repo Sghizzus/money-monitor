@@ -137,6 +137,14 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   33,333, impostazione utente) del saldo previsto alla `data_andata`. Il saldo si prevede con
   `lm(saldo ~ poly(data, 2))` sugli ultimi tre quarti dei saldi giornalieri (`saldo_giornaliero`);
   niente stagionalita'. Senza data o con data passata si usa il saldo attuale.
+  Al saldo previsto si sommano le spese gia' sostenute per il viaggio (`viaggi_riepilogo()$speso`:
+  movimenti assegnati e spese manuali), perche' sono gia' uscite dal conto.
+- Spese effettive e preventivo (`R/preventivo_dati.R`, `sql/preventivo_voce.sql`): colonna
+  `preventivo_voce` su `movimenti` e `viaggi_spese`, impostata dal select "Voce del
+  preventivo" nella tabella delle spese del viaggio (e nel modale della spesa manuale, per
+  prenotazioni non ancora addebitate). Se una voce ha spese associate, il loro totale (di
+  gruppo, `spese_per_voce()`) sostituisce la stima nel riepilogo, con badge "Pagato" e senza
+  pulsante di rimozione; la stima resta indicata nel dettaglio.
 - Se il preventivo per viaggiatore (totale / viaggiatori) supera il budget previsto, la carta diventa rossa con un avviso
   (viaggio sconsigliato). Il budget non scende mai sotto zero. La qualita' della previsione
   (l'estrapolazione quadratica diverge a distanza di mesi) va rivista.

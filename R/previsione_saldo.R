@@ -30,14 +30,18 @@ saldo_previsto <- function(saldi, data, prop = 0.75) {
 
 #' Budget previsto per un viaggio
 #'
-#' [perc_viaggi()]% del [saldo_previsto()] alla data di partenza (mai negativo).
+#' [perc_viaggi()]% del [saldo_previsto()] alla data di partenza, piu' le spese
+#' gia' sostenute per il viaggio (altrimenti il budget verrebbe ridotto per una
+#' spesa che ha gia' lasciato il conto). Mai negativo.
 #'
 #' @param saldi Saldi giornalieri (vedi [saldo_giornaliero()]).
 #' @param data_partenza Data di partenza (Date). Se manca si usa il saldo attuale.
 #' @param perc Percentuale del saldo destinata al viaggio.
-#' @return Lista con `budget`, `saldo` (saldo previsto) e `previsione` (logico:
-#'   `TRUE` se il saldo e' estrapolato, `FALSE` se e' quello attuale).
-budget_previsto <- function(saldi, data_partenza, perc) {
+#' @param speso Spese effettive gia' sostenute per il viaggio (movimenti e spese manuali).
+#' @return Lista con `budget`, `saldo` (saldo previsto, senza le spese del
+#'   viaggio), `speso` e `previsione` (logico: `TRUE` se il saldo e'
+#'   estrapolato, `FALSE` se e' quello attuale).
+budget_previsto <- function(saldi, data_partenza, perc, speso = 0) {
   previsione <- !is.na(data_partenza) &&
     as.Date(data_partenza) > max(saldi$data)
   saldo <- saldo_previsto(saldi, data_partenza)
@@ -46,8 +50,9 @@ budget_previsto <- function(saldi, data_partenza, perc) {
     previsione <- FALSE
   }
   list(
-    budget = max(0, saldo * perc / 100),
+    budget = max(0, (saldo + speso) * perc / 100),
     saldo = saldo,
+    speso = speso,
     previsione = previsione
   )
 }
