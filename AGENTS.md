@@ -1,0 +1,97 @@
+# Money Monitor
+
+App Shiny personale (bslib) per monitorare le finanze. Cartella: `money-monitor`.
+App ospitata su Posit Connect Cloud; su Azure (Container Apps Job) gira solo il job
+che aggiorna i movimenti bancari (`azure-setup.sh`, `Dockerfile`).
+DB PostgreSQL su Supabase tramite `db_connect()` (password in `.Renviron` come `DB_PWD`).
+Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
+
+## Preferenze di lavoro
+- L'utente scrive in italiano: rispondere in italiano, in modo conciso, senza emoji.
+- Le modifiche al database (ALTER, CREATE) vanno eseguite solo dopo conferma esplicita.
+  Gli script vanno sempre salvati in `sql/`.
+- Commit in sottocommit tematici; non fare push se non richiesto.
+- Su Windows i comandi bash lunghi con heredoc danno problemi: per script lunghi
+  scrivere un file nello scratch e poi eseguirlo.
+- Le funzioni in `R/` sono caricate automaticamente da Shiny; i log usano `log4r`
+  (non `logger`).
+- Tenere aggiornato questo file con la logica e le funzionalita' dell'app.
+
+## Struttura dell'app (`app.R`, 4 schede)
+1. **Dashboard**: andamento saldo (`R/grafico_saldo.R`, usa `booking_date`), grafico
+   mensile (`grafico_mensile.R`), budget giornaliero, guadagni del mese, sforamenti.
+2. **Budget**: budget mensili configurabili (tabella `budgets`), consuntivo e storico
+   (`calcola_budgets.R`, `consuntivo_budget.R`, `budgets_storico.R`, `budget_extra.R`,
+   `budget_mensile.R`), accantonamenti.
+3. **Viaggi**: vedi sotto.
+4. **Movimenti**: tabella DT dei movimenti per anno/mese. Colonne: data_movimento,
+   movimento, importo, note, budget (select per assegnare un budget o un viaggio).
+   `booking_date` e' stata tolta dalla vista.
+
+## Dati e movimenti
+- Tabella `movimenti` (Enable Banking). `data_movimento` e' una colonna generata:
+  `COALESCE(value_date, booking_date, transaction_date)`. Quasi tutte le analisi per
+  periodo usano `data_movimento`; solo il grafico del saldo usa `booking_date`.
+- Le spese "correnti" sono i movimenti con `importo < 0`, `!ignora`, senza `budget_id`
+  e senza `viaggio_id`, esclusi i rimborsi abbinati (`R/rimborsi.R`).
+- Il job di aggiornamento e' in `R/aggiorna_db.R` / `run.R` (con `eb_client.R`,
+  `eb_sessione.R`, `eb_schedule.R`). Le transazioni possono arrivare in ritardo con
+  `value_date` retrodatata: sposta spese su giorni passati e cambia il budget odierno.
+- Tabella `impostazioni` (chiave/valore): `viaggi_perc_saldo`, `viaggi_indirizzo_partenza`.
+
+## Budget giornaliero (`R/budget_giornaliero.R`)
+- Budget = guadagni del mese meno i budget configurati (residuo di `calcola_budgets`),
+  distribuito sui giorni del periodo con pesi `c(3, 4, 5..., 4, 3)` (primi e ultimi
+  giorni pesano meno). Si ricalibra ogni giorno sulle spese correnti effettive.
+- Il valore di oggi e' il minimo, su una finestra di 5 giorni attorno a oggi, del budget
+  di ciascun giorno meno le spese recenti: serve a mantenere la media mobile su 5 giorni
+  sotto la soglia. E' VOLUTO che confronti spese e budget di giorni diversi.
+- Una spesa grande, o una transazione contabilizzata in ritardo, abbassa il budget dei
+  giorni successivi: comportamento corretto, non un bug.
+
+## Viaggi
+- Barra superiore: select viaggio, Nuovo viaggio, Rinomina, Elimina (con conferma),
+  impostazioni. Testata con nome, fase (`stato`), destinazione e date.
+- Due schede: **Preventivo** (prima) e **Spese effettive** (budget/speso/disponibile e
+  tabella delle spese del viaggio).
+- Tabelle: `viaggi` (destinazione, destinazione_id, data_andata, data_ritorno, stato),
+  `viaggi_spese`, `viaggi_preventivi` (viaggio_id, voce, importo, dettaglio, link,
+  data_andata, data_ritorno; UNIQUE(viaggio_id, voce)). Una riga per voce.
+- Preventivo: sidebar `accordion` con pannelli **Volo**, **Aeroporto di partenza**,
+  **Alloggio**; nel corpo, totale e riga per voce con "Prenota"/rimuovi.
+  Voci ancora da fare: noleggio auto, stime in loco (trasporti, attivita', cibo).
+
+### Volo (`R/voli.R`)
+- SerpApi, engine `google_flights` (non ufficiale; piano gratuito 250 ricerche/mese,
+  condivise con gli alloggi). `SERPAPI_KEY` va impostata anche su Azure se serve.
+- Aeroporti di partenza fissi: MXP, LIN, BGY, VRN, VCE, BLQ, TRN.
+- Flusso: destinazione (`risolvi_destinazione`, 1 ricerca) -> andata (`cerca_voli`, con
+  date vicine `cerca_voli_flessibile` ~9 ricerche in parallelo) -> ritorno
+  (`cerca_voli_ritorno`) -> link itinerario. Ricerca completa ~11, senza date vicine ~3.
+- Il prezzo del volo e' il totale per tutti i passeggeri. Salvato come voce `Volo`.
+- `log_quota_voli()` scrive nel log le ricerche rimaste (`voli_quota()`).
+
+### Aeroporto (`R/michelin.R`)
+- Voce `Aeroporto`. Modo auto: ViaMichelin GraphQL (`bff.viamichelin.com/graphql`,
+  non documentato, serve user agent custom) per carburante + pedaggi, vignette escluse.
+  Costo = ((carburante + pedaggi) x tratte + parcheggio) / persone in auto.
+  Tratte: 2 per andata e ritorno, 1 per sola andata (senza parcheggio).
+- Modo mezzi pubblici: costo per tratta inserito a mano x tratte (non diviso).
+- Parcheggio: inserimento manuale; `link_parcheggi()` rimanda alla pagina Parkos
+  dell'aeroporto (tutti e 7 hanno la pagina). Prezzi Parkos per date: non automatizzati
+  (richiederebbero un browser headless, non disponibile su Connect Cloud).
+- Indirizzo di partenza salvato in `impostazioni`.
+
+### Alloggio (`R/alloggi.R`)
+- Voce `Alloggio`. Booking.com blocca lo scraping (WAF), quindi si usa Google Hotels via
+  SerpApi (`cerca_alloggi`, 1 ricerca; `link_alloggio`, 1 ricerca per il link).
+- Filtri: localita', check-in/out (default dalle date del viaggio), persone (default
+  uguale alle persone in auto verso l'aeroporto), tipo (tutte/hotel/appartamenti),
+  voto minimo, prezzo massimo del soggiorno.
+- Si propongono 4 strutture ordinate per `(V*n + 5) / (n + 2) / P` (`punteggio_alloggio`):
+  V voto Google 1-5, n recensioni (senza recensioni vale 2,5), P prezzo del soggiorno.
+  Strutture senza prezzo scartate.
+- Il link di prenotazione e' quello dell'offerta piu' economica tra tutti i fornitori
+  (Booking non e' preferito); fallback: ricerca su Booking. Il prezzo salvato e' quello
+  dell'elenco Google (indicativo), non quello dell'offerta scelta.
+- "Ospiti da amici" salva l'alloggio a costo zero. Salvato il totale dell'alloggio.
