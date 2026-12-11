@@ -7,7 +7,7 @@ Applicazione di monitoraggio delle finanze personali.
 - **Dati bancari**: API [Enable Banking](https://enablebanking.com/docs/api) (PSD2), nessuno scraping.
 - **Aggiornamento**: Azure Container Apps Job (`run.R`), 4 volte al giorno (08, 12, 16, 20 ora italiana in inverno). Il limite e' dovuto a PSD2: le banche possono rifiutare piu' di ~4 letture al giorno senza utente presente (HTTP 429).
 - **Database**: PostgreSQL su Supabase. Tabelle principali: `movimenti` (tutti i campi dell'API piu' la risposta completa in `raw`), `saldi` (snapshot), `eb_session` (sessione Enable Banking), `scheduler` (ultimo aggiornamento), `budgets`.
-- **App**: Shiny (`app.R`).
+- **App**: Shiny (`global.R`, `ui.R`, `server.R`; schede come moduli in `R/mod_*.R`).
 - **Deploy**: ogni push su `main` costruisce l'immagine e aggiorna il job (`.github/workflows/deploy.yml`).
 
 ## Autorizzazione bancaria (ogni ~90 giorni)

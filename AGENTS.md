@@ -17,7 +17,17 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   (non `logger`).
 - Tenere aggiornato questo file con la logica e le funzionalita' dell'app.
 
-## Struttura dell'app (`app.R`, 4 schede)
+## Struttura dell'app (4 schede, ciascuna un modulo Shiny)
+- Codice organizzato come `global.R` (pacchetti), `ui.R`, `server.R` (solo collegamento
+  dei moduli) e tutto il resto in `R/`. Ogni scheda e' un modulo (`xxx_ui(id)` +
+  `xxx_server(id, ...)`, in `R/mod_*.R`): `dashboard`, `budget`, `movimenti`, `viaggi`
+  (con sottomoduli `preventivo`, `volo`, `aeroporto`, `alloggio`, `noleggio`) e
+  `info_aggiornamento` (navbar). Input e output dei moduli sono in namespace: negli
+  `renderUI` usare `ns <- session$ns`; per il JavaScript (`Shiny.setInputValue`) passare
+  `ns("id")`; nei `conditionalPanel` aggiungere `ns = ns`. I reactive condivisi si
+  passano come argomenti e si restituiscono come lista (es. `viaggi_server` restituisce
+  `viaggi_rv`; `budgets_reattivi()` fornisce i budget a Dashboard, Budget e Movimenti).
+  Funzioni di formattazione in `R/formato.R`, schede dei voli in `R/voli_ui.R`.
 1. **Dashboard**: andamento saldo (`R/grafico_saldo.R`, usa `booking_date`), grafico
    mensile (`grafico_mensile.R`), budget giornaliero, guadagni del mese, sforamenti.
 2. **Budget**: budget mensili configurabili (tabella `budgets`), consuntivo e storico
@@ -106,3 +116,10 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   per i prezzi: `link_noleggio()` genera il link di ricerca Kayak (localita' e date) e il
   costo si inserisce a mano (offerta piu' economica, assicurazione e carburante inclusi).
 - Salvato importo = costo totale per tutto il gruppo (nessuna divisione per persona).
+
+## Test
+- `tests/testthat/` (`setup.R` carica app e DB reale, solo letture; `test-moduli.R` avvia
+  ogni modulo con `testServer`). Eseguirli in un processo separato con timeout (`callr`).
+- `dbGetQuery` sul pool dentro un output blocca `testServer`: i test usano una connessione
+  singola (`poolCheckout`). `output$x <- reactive(...)` (es. `ha_viaggi`) non e' gestito da
+  `testServer`. shinytest2 non ha dato risultati affidabili.
