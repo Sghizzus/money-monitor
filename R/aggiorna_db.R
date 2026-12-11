@@ -112,9 +112,10 @@ REGOLE_BUDGET_AUTO <- data.frame(
   budget = c(BUDGET_CONTO_COMUNE, "Mutuo", "Gimme5")
 )
 
-#' Espressione SQL che vale l'id del budget indicato dalla prima regola che
-#' corrisponde (uscita, IBAN del beneficiario e, se presente, importo) e NULL
-#' per tutti gli altri movimenti.
+#' Espressione SQL che vale l'id del budget (dell'utente `cu.utente_id`, per
+#' nome) indicato dalla prima regola che corrisponde (uscita, IBAN del
+#' beneficiario e, se presente, importo) e NULL per tutti gli altri movimenti.
+#' Va usata in una query con `movimenti m` e `conti_utenti cu`.
 sql_budget_automatico <- function(regole = REGOLE_BUDGET_AUTO) {
   quota <- function(x) paste0("'", gsub("'", "''", x), "'")
   casi <- vapply(
@@ -122,10 +123,11 @@ sql_budget_automatico <- function(regole = REGOLE_BUDGET_AUTO) {
     function(i) {
       r <- regole[i, ]
       sprintf(
-        "WHEN credit_debit_indicator = 'DBIT' AND creditor_iban = %s%s
-         THEN (SELECT id FROM budgets WHERE nome = %s LIMIT 1)",
+        "WHEN m.credit_debit_indicator = 'DBIT' AND m.creditor_iban = %s%s
+         THEN (SELECT b.id FROM budgets b
+               WHERE b.nome = %s AND b.utente_id = cu.utente_id LIMIT 1)",
         quota(r$iban),
-        if (is.na(r$importo)) "" else sprintf(" AND amount = %s", r$importo),
+        if (is.na(r$importo)) "" else sprintf(" AND m.amount = %s", r$importo),
         quota(r$budget)
       )
     },
@@ -134,11 +136,39 @@ sql_budget_automatico <- function(regole = REGOLE_BUDGET_AUTO) {
   paste("CASE", paste(casi, collapse = "\n"), "END")
 }
 
+#' Assegna in automatico i budget ai movimenti nuovi
+#'
+#' Per ogni titolare del conto crea l'annotazione col budget indicato dalle
+#' regole ([sql_budget_automatico()]), se l'utente ha un budget con quel nome.
+#' Le annotazioni gia' presenti non si toccano.
+#' @param ids Id dei movimenti appena inseriti.
+assegna_budget_automatico <- function(con, ids) {
+  if (length(ids) == 0) {
+    return(invisible(0L))
+  }
+  invisible(dbExecute(
+    con,
+    sprintf(
+      "INSERT INTO movimenti_annotazioni (movimento_id, utente_id, budget_id)
+       SELECT id, utente_id, budget_id FROM (
+         SELECT m.id, cu.utente_id, %s AS budget_id
+         FROM movimenti m
+         JOIN conti_utenti cu ON cu.account_uid = m.account_uid
+         WHERE m.id IN (%s)
+       ) t
+       WHERE budget_id IS NOT NULL
+       ON CONFLICT (movimento_id, utente_id) DO NOTHING",
+      sql_budget_automatico(),
+      paste(as.integer(ids), collapse = ", ")
+    )
+  ))
+}
+
 #' Inserisce i nuovi movimenti e aggiorna quelli gia' presenti (per esempio
 #' quando cambia lo stato). Le uscite nuove verso il conto in comune
-#' ricevono il budget "Conto in comune" (vedi [sql_budget_automatico()]); sui
-#' movimenti gia' presenti non si tocca mai `ignora` e `budget_id`, che sono
-#' annotazioni dell'utente.
+#' ricevono il budget "Conto in comune" per ogni titolare
+#' ([assegna_budget_automatico()]); le annotazioni (`movimenti_annotazioni`)
+#' non si toccano mai sui movimenti gia' presenti.
 #' @return numero di movimenti nuovi
 salva_movimenti <- function(con, df) {
   if (nrow(df) == 0) {
@@ -161,18 +191,19 @@ salva_movimenti <- function(con, df) {
   res <- dbGetQuery(
     con,
     sprintf(
-      "INSERT INTO movimenti (%s, budget_id)
-       SELECT %s, %s FROM tmp_movimenti
+      "INSERT INTO movimenti (%s)
+       SELECT %s FROM tmp_movimenti
        ON CONFLICT (account_uid, dedup_key) DO UPDATE SET %s, updated_at = now()
        WHERE movimenti.raw IS DISTINCT FROM EXCLUDED.raw
-       RETURNING (xmax = 0) AS inserito",
+       RETURNING id, (xmax = 0) AS inserito",
       paste(colonne, collapse = ", "),
       paste(select_list, collapse = ", "),
-      sql_budget_automatico(),
       paste0(aggiornabili, " = EXCLUDED.", aggiornabili, collapse = ", ")
     )
   )
   dbExecute(con, "DROP TABLE IF EXISTS tmp_movimenti")
+
+  assegna_budget_automatico(con, res$id[res$inserito])
 
   sum(res$inserito)
 }
