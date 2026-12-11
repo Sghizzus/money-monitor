@@ -135,11 +135,11 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 ### Budget previsto (`R/previsione_saldo.R`)
 - Value box nel riepilogo del preventivo. Budget previsto = `viaggi_perc_saldo`% (default
   33,333, impostazione utente) del saldo previsto alla `data_andata`. Il saldo si prevede con
-  `lm(saldo ~ poly(data, 2))` sugli ultimi tre quarti dei saldi giornalieri (`saldo_giornaliero`);
-  niente stagionalita'. Senza data o con data passata si usa il saldo attuale.
+  `lm(saldo ~ data)` (trend lineare: il quadratico divergeva a distanza di mesi) sugli ultimi
+  tre quarti dei saldi giornalieri (`saldo_giornaliero`); niente stagionalita'. Senza data o con data passata si usa il saldo attuale.
 - Se il totale del preventivo supera il budget previsto, la carta diventa rossa con un avviso
   (viaggio sconsigliato). Il budget non scende mai sotto zero. La qualita' della previsione
-  (l'estrapolazione quadratica diverge a distanza di mesi) va rivista.
+  va rivista (il saldo e' in discesa, quindi a distanza di mesi il budget tende a zero).
 
 ## Test
 - `tests/testthat/` (`setup.R` carica app e DB reale, solo letture; `test-moduli.R` avvia
