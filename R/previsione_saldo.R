@@ -1,6 +1,6 @@
 #' Saldo previsto a una data futura
 #'
-#' Stima il trend del saldo con una regressione lineare sul tempo, adattata
+#' Stima il trend del saldo con una regressione quadratica sul tempo, adattata
 #' sull'ultima parte (default tre quarti) dei saldi giornalieri, e la
 #' estrapola alla data richiesta. Piu' la data e' lontana, piu' la previsione
 #' e' grossolana. Non c'e' componente stagionale.
@@ -24,7 +24,7 @@ saldo_previsto <- function(saldi, data, prop = 0.75) {
   if (nrow(dati) < 10) {
     return(NA_real_)
   }
-  mod <- lm(saldo ~ as.numeric(data), data = dati)
+  mod <- lm(saldo ~ poly(as.numeric(data), 2), data = dati)
   as.numeric(predict(mod, newdata = data.frame(data = as.numeric(data))))
 }
 
