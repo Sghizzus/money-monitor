@@ -137,7 +137,7 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   33,333, impostazione utente) del saldo previsto alla `data_andata`. Il saldo si prevede con
   `lm(saldo ~ poly(data, 2))` sugli ultimi tre quarti dei saldi giornalieri (`saldo_giornaliero`);
   niente stagionalita'. Senza data o con data passata si usa il saldo attuale.
-- Se il totale del preventivo supera il budget previsto, la carta diventa rossa con un avviso
+- Se il preventivo per viaggiatore (totale / viaggiatori) supera il budget previsto, la carta diventa rossa con un avviso
   (viaggio sconsigliato). Il budget non scende mai sotto zero. La qualita' della previsione
   (l'estrapolazione quadratica diverge a distanza di mesi) va rivista.
 

@@ -121,7 +121,8 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
         )
       }
 
-      sforato <- totale > bp$budget
+      # Il budget e' personale: si confronta con la quota per viaggiatore
+      sforato <- totale / v$viaggiatori > bp$budget
       riepilogo <- tagList(
         layout_column_wrap(
           width = 1 / 3,
@@ -166,7 +167,7 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
               p(
                 class = "fw-bold mb-0",
                 bs_icon("exclamation-triangle-fill"),
-                " Il preventivo supera il budget previsto: il viaggio va oltre ",
+                " Il preventivo per viaggiatore supera il budget previsto: il viaggio va oltre ",
                 "le capacita' del conto ed e' sconsigliato."
               )
             }
