@@ -15,6 +15,40 @@
     }
   },
   "packages": {
+    "AzureAuth": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "AzureAuth",
+        "Title": "Authentication Services for Azure Active Directory",
+        "Version": "1.3.5",
+        "Authors@R": "c(\n    person(\"Hong\", \"Ooi\", , \"hongooi73@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Tyler\", \"Littlefield\", role=\"ctb\"),\n    person(\"httr development team\", role=\"ctb\", comment=\"Original OAuth listener code\"),\n    person(\"Scott\", \"Holden\", , role = \"ctb\", comment = \"Advice on AAD authentication\"),\n    person(\"Chris\", \"Stone\", , role = \"ctb\", comment = \"Advice on AAD authentication\"),\n    person(\"Microsoft\", role=\"cph\")\n    )",
+        "Description": "Provides Azure Active Directory (AAD) authentication functionality for R users of Microsoft's 'Azure' cloud <https://azure.microsoft.com/en-us>. Use this package to obtain 'OAuth' 2.0 tokens for services including Azure Resource Manager, Azure Storage and others. It supports both AAD v1.0 and v2.0, as well as multiple authentication methods, including device code and resource owner grant. Tokens are cached in a user-specific directory obtained using the 'rappdirs' package. The interface is based on the 'OAuth' framework in the 'httr' package, but customised and streamlined for Azure. Part of the 'AzureR' family of packages.",
+        "URL": "https://github.com/Azure/AzureAuth https://github.com/Azure/AzureR",
+        "BugReports": "https://github.com/Azure/AzureAuth/issues",
+        "License": "MIT + file LICENSE",
+        "VignetteBuilder": "knitr",
+        "Depends": "R (>= 3.3)",
+        "Imports": "utils, httr (>= 1.3), openssl, jsonlite, jose, R6, rappdirs",
+        "Suggests": "knitr, rmarkdown, testthat, httpuv, shiny, shinyjs, AzureRMR,\nAzureGraph",
+        "Encoding": "UTF-8",
+        "Config/roxygen2/version": "8.1.0",
+        "NeedsCompilation": "no",
+        "Packaged": "2026-08-29 03:22:40 UTC; hongo",
+        "Author": "Hong Ooi [aut, cre],\n  Tyler Littlefield [ctb],\n  httr development team [ctb] (Original OAuth listener code),\n  Scott Holden [ctb] (Advice on AAD authentication),\n  Chris Stone [ctb] (Advice on AAD authentication),\n  Microsoft [cph]",
+        "Maintainer": "Hong Ooi <hongooi73@gmail.com>",
+        "Repository": "RSPM",
+        "Date/Publication": "2026-08-29 13:20:07 UTC",
+        "Built": "R 4.6.0; ; 2026-08-30 04:33:10 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "AzureAuth",
+        "RemotePkgRef": "AzureAuth",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.3.5"
+      }
+    },
     "DBI": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -4862,13 +4896,13 @@
       "checksum": "2f4c09590c5ec39d76b89d52f2e13a45"
     },
     ".Renviron": {
-      "checksum": "7c92462b7db3300a2492635594f413d8"
+      "checksum": "fc93e311a4dcb5d6a294019596d1646c"
     },
     ".Rprofile": {
-      "checksum": "804cfa4dd2e431401adba77029bd2a7d"
+      "checksum": "bf2e3d9ea15020e2e7c317254e351107"
     },
     ".vscode/settings.json": {
-      "checksum": "9c902fbf96f638d0ebb32971cca47d3f"
+      "checksum": "95fc9d7dfc6675a2e0422867676b4b4a"
     },
     "__pycache__/scarica_excel.cpython-314.pyc": {
       "checksum": "5bb78909315aa8e2a65701c3ffd67056"
@@ -4877,7 +4911,7 @@
       "checksum": "b19c6a4652b02a51e2be6c2cdaec5220"
     },
     "AGENTS.md": {
-      "checksum": "fdbf2f205676ac7a9fee7e6484f14c56"
+      "checksum": "8606732c7c0d26d30445c240bae0d5c7"
     },
     "appunti.R": {
       "checksum": "e377a23be4bb7878db88b03b3ae5607d"
@@ -4904,7 +4938,7 @@
       "checksum": "368b738e1f89fa624881a716bb852f24"
     },
     "global.R": {
-      "checksum": "e136f44d1d9fefb7e7959b02802e8be2"
+      "checksum": "5446e4681182d17f58557763311d3d26"
     },
     "login.har": {
       "checksum": "2a944fba490b832b97ef840edec9c197"
@@ -4993,6 +5027,9 @@
     "R/alloggi.R": {
       "checksum": "d72cb029b0201df7e730354e67a00d7e"
     },
+    "R/auth.R": {
+      "checksum": "843fc9f721b8d72c56a0789ca650f0bf"
+    },
     "R/budget_extra.R": {
       "checksum": "f14ebfa4a7c616f89970ed48e6b82ecf"
     },
@@ -5039,7 +5076,7 @@
       "checksum": "1b7e201698279baa7eb6030f75ac35aa"
     },
     "R/in_loco.R": {
-      "checksum": "0524b4c983b1abe64a308dbc29a56213"
+      "checksum": "98a6175fc0bc480c60bc5c3dc52a7630"
     },
     "R/michelin.R": {
       "checksum": "c319bb459e2b36a1c5248eb18f5980de"
@@ -5057,7 +5094,7 @@
       "checksum": "6f7feee541a7ed49ea42ab613a3afa59"
     },
     "R/mod_in_loco.R": {
-      "checksum": "ef5e187b55fb144a79ac9c430a24b569"
+      "checksum": "0f13a408c8c4c43fd02662e09db9dc29"
     },
     "R/mod_info.R": {
       "checksum": "e7f057087cb7c77cf105e8134f504a9c"
@@ -5069,10 +5106,10 @@
       "checksum": "0c9cf40e0f013a6c748a79559132a40e"
     },
     "R/mod_preventivo.R": {
-      "checksum": "3df9b05fcd3de6f51e045a77b6422df4"
+      "checksum": "63bd142db3ae506099a8bbaa7c808aed"
     },
     "R/mod_viaggi.R": {
-      "checksum": "10ad973591fbbb1df13b37d20e25960a"
+      "checksum": "1f60fcbdc8ac62e0673d0476b0964fae"
     },
     "R/mod_volo.R": {
       "checksum": "98f9b6f92d359f4a016ce65e20365d49"
@@ -5080,8 +5117,14 @@
     "R/noleggio.R": {
       "checksum": "17e79b513fbe5d2bfd6318382f272e7c"
     },
+    "R/pagina_accesso.R": {
+      "checksum": "2eed407e1f918539b5588720ee35fc4c"
+    },
     "R/preventivo_dati.R": {
-      "checksum": "a8d7378793ea9350dbec75522053a055"
+      "checksum": "3d1f1b6989379655ff0d16f3e950ace6"
+    },
+    "R/previsione_saldo.R": {
+      "checksum": "0e055628f596834b28c78f68a7d54b50"
     },
     "R/rimborsi.R": {
       "checksum": "80954f63b97a32cd445dc05e0d20016d"
@@ -5102,13 +5145,13 @@
       "checksum": "b20c197583218357ee34a577fbbcddbd"
     },
     "renv.lock": {
-      "checksum": "9135301c56160a0b0530530ba5ea69dc"
+      "checksum": "17db6020b3c34d611d81e9f1b4d46410"
     },
     "run.R": {
       "checksum": "6fe76300f9451eb188cbf50aab906904"
     },
     "server.R": {
-      "checksum": "d06d2548103bd910308156b07db4b380"
+      "checksum": "8f37c40e2870deed15532dfed1855162"
     },
     "sql/add_budget_id.sql": {
       "checksum": "8907a8b48c3fc41f106305997e5245fd"
@@ -5134,8 +5177,14 @@
     "sql/impostazioni.sql": {
       "checksum": "444d55308a3b771054c67ce04342c939"
     },
+    "sql/preventivo_voce.sql": {
+      "checksum": "7f982eb0e051e8eebe409d575242cce0"
+    },
     "sql/scheduler_setup.sql": {
       "checksum": "3ebb43903678544d14d4ddbb0d670a12"
+    },
+    "sql/utenti.sql": {
+      "checksum": "81348b9f3d80247a03d8429e512e7f5a"
     },
     "sql/viaggi.sql": {
       "checksum": "ca192e660399c1f99812b629c644848c"
@@ -5170,11 +5219,17 @@
     "tests/testthat/setup.R": {
       "checksum": "d3c436fa7450f467c5f60cfc5822f93f"
     },
+    "tests/testthat/test-auth.R": {
+      "checksum": "98849a998bbb2e8952e09ef1f756e85a"
+    },
     "tests/testthat/test-moduli.R": {
-      "checksum": "54e7231dc80e80503aff3fca157fdd12"
+      "checksum": "ab3e5a84e2c936e75aea96d5cf0ee5d0"
+    },
+    "tests/testthat/test-previsione-saldo.R": {
+      "checksum": "1ff5a411a6345c9a1bb4fdddefdabba1"
     },
     "ui.R": {
-      "checksum": "680ca9b290a2b55b0b1e3cdc178a6def"
+      "checksum": "3d21f6cb854991ba289e4d5d98a7e12d"
     },
     "www.bbva.it.har": {
       "checksum": "34d67404074570ccfd998c2c341e296c"
