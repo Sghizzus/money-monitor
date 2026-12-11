@@ -2,7 +2,7 @@
 #'
 #' @param con Pool di connessioni al database ([db_connect()]).
 #' @param viaggio_id Id del viaggio.
-#' @param voce Nome della voce (`Volo`, `Aeroporto`, `Alloggio`, `Noleggio auto`).
+#' @param voce Nome della voce (`Volo`, `Aeroporto`, `Alloggio`, `Noleggio auto`, `In loco`).
 #' @return Numero di righe eliminate, invisibilmente.
 rimuovi_voce_preventivo <- function(con, viaggio_id, voce) {
   invisible(dbExecute(

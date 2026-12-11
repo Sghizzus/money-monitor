@@ -3,7 +3,7 @@
 #' UI del preventivo di un viaggio
 #'
 #' Sidebar con l'accordion dei pannelli di inserimento (Volo, Aeroporto,
-#' Alloggio, Noleggio auto) e, nel corpo, il riepilogo del preventivo seguito
+#' Alloggio, Noleggio auto, Spese in loco) e, nel corpo, il riepilogo del preventivo seguito
 #' dalle proposte di voli e alloggi.
 #'
 #' @param id Id del modulo (namespace).
@@ -24,7 +24,8 @@ preventivo_ui <- function(id) {
         volo_pannello_ui(ns("volo")),
         aeroporto_pannello_ui(ns("aeroporto")),
         alloggio_pannello_ui(ns("alloggio")),
-        noleggio_pannello_ui(ns("noleggio"))
+        noleggio_pannello_ui(ns("noleggio")),
+        in_loco_pannello_ui(ns("in_loco"))
       )
     ),
     uiOutput(ns("riepilogo")),
@@ -36,7 +37,7 @@ preventivo_ui <- function(id) {
 #' Server del preventivo di un viaggio
 #'
 #' Avvia i sottomoduli delle voci ([volo_server()], [aeroporto_server()],
-#' [alloggio_server()], [noleggio_server()]), disegna il riepilogo (totale
+#' [alloggio_server()], [noleggio_server()], [in_loco_server()]), disegna il riepilogo (totale
 #' per viaggiatore e del gruppo, una riga per voce con "Prenota"/rimuovi) e
 #' gestisce la rimozione delle voci.
 #'
@@ -50,9 +51,22 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
     ns <- session$ns
 
     volo <- volo_server("volo", con, refresh, viaggio_sel)
-    aeroporto <- aeroporto_server("aeroporto", con, refresh, viaggio_sel, volo$scelta_andata)
+    aeroporto <- aeroporto_server(
+      "aeroporto",
+      con,
+      refresh,
+      viaggio_sel,
+      volo$scelta_andata
+    )
     alloggio <- alloggio_server("alloggio", con, refresh, viaggio_sel)
     noleggio <- noleggio_server("noleggio", con, refresh, viaggio_sel)
+    in_loco <- in_loco_server(
+      "in_loco",
+      con,
+      refresh,
+      viaggio_sel,
+      noleggio$preventivo
+    )
 
     output$riepilogo <- renderUI({
       v <- viaggio_sel()
@@ -61,10 +75,12 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       p_aer <- aeroporto$preventivo()
       p_all <- alloggio$preventivo()
       p_nol <- noleggio$preventivo()
+      p_loc <- in_loco$preventivo()
       totale <- sum(p_volo$importo) +
         sum(p_aer$importo) +
         sum(p_all$importo) +
-        sum(p_nol$importo)
+        sum(p_nol$importo) +
+        sum(p_loc$importo)
 
       riga <- function(icona, titolo, voce, id_rimuovi, link = NA) {
         div(
@@ -157,6 +173,11 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
             "btn_rimuovi_noleggio",
             p_nol$link
           )
+        },
+        if (nrow(p_loc) > 0) {
+          riga("geo-alt", "Spese in loco", p_loc, "btn_rimuovi_in_loco")
+        } else {
+          p(class = "text-muted", "Nessuna spesa in loco nel preventivo.")
         }
       )
       riepilogo
@@ -167,7 +188,8 @@ preventivo_server <- function(id, con, refresh, viaggio_sel) {
       btn_rimuovi_volo = "Volo",
       btn_rimuovi_aeroporto = "Aeroporto",
       btn_rimuovi_alloggio = "Alloggio",
-      btn_rimuovi_noleggio = "Noleggio auto"
+      btn_rimuovi_noleggio = "Noleggio auto",
+      btn_rimuovi_in_loco = "In loco"
     )
     lapply(names(rimovibili), function(id_btn) {
       observeEvent(input[[id_btn]], {

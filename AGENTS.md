@@ -74,7 +74,7 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - Preventivo: sidebar `accordion` con pannelli **Volo**, **Aeroporto di partenza**,
   **Alloggio**; nel corpo, totale e riga per voce con "Prenota"/rimuovi.
   Pannello **Noleggio auto** (non sempre usato): vedi sotto.
-  Voci ancora da fare: stime in loco (trasporti, attivita', cibo).
+  Pannello **Spese in loco**: vedi sotto.
 
 ### Volo (`R/voli.R`)
 - SerpApi, engine `google_flights` (non ufficiale; piano gratuito 250 ricerche/mese,
@@ -117,6 +117,17 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   per i prezzi: `link_noleggio()` genera il link di ricerca Kayak (localita' e date) e il
   costo si inserisce a mano (offerta piu' economica, assicurazione e carburante inclusi).
 - Salvato importo = costo totale per tutto il gruppo (nessuna divisione per persona).
+
+### Spese in loco (`R/in_loco.R`, `R/mod_in_loco.R`)
+- Voce `In loco`, una sola riga col totale del gruppo. `stima_in_loco()` chiede a Gemini
+  (`ellmer::chat_google_gemini`, chiave `GEMINI_API_KEY`, modello `GEMINI_MODEL`, default
+  `gemini-3.1-flash-lite`: i modelli flash piu' grandi danno spesso 503 "high demand")
+  valori puntuali (niente intervalli) per stile medio: cibo, trasporti, attivita' in euro a
+  persona al giorno e, se c'e' il noleggio, carburante totale del gruppo.
+- I valori compilano i campi del pannello e si correggono a mano prima di salvare.
+  Totale = (cibo + trasporti + attivita') x giorni x viaggiatori + carburante. I giorni
+  partono da data_ritorno - data_andata + 1. Il campo carburante c'e' solo con il noleggio.
+- La chiave va impostata anche su Connect Cloud (variabile d'ambiente dell'app).
 
 ## Test
 - `tests/testthat/` (`setup.R` carica app e DB reale, solo letture; `test-moduli.R` avvia

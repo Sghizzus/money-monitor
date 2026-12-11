@@ -142,3 +142,18 @@ test_that("noleggio", {
     }
   )
 })
+
+test_that("in loco", {
+  testServer(
+    in_loco_server,
+    args = list(
+      con = con,
+      refresh = refresh,
+      viaggio_sel = viaggio_prova(),
+      noleggio = reactive(data.frame())
+    ),
+    {
+      espandi(output$form)
+    }
+  )
+})
