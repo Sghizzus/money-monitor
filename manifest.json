@@ -488,6 +488,41 @@
         "RemoteSha": "1.3.0"
       }
     },
+    "brio": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "brio",
+        "Title": "Basic R Input Output",
+        "Version": "1.1.5",
+        "Authors@R": "c(\n    person(\"Jim\", \"Hester\", role = \"aut\",\n           comment = c(ORCID = \"0000-0002-2739-7082\")),\n    person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(given = \"Posit Software, PBC\", role = c(\"cph\", \"fnd\"))\n  )",
+        "Description": "Functions to handle basic input output, these functions\n    always read and write UTF-8 (8-bit Unicode Transformation Format)\n    files and provide more explicit control over line endings.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://brio.r-lib.org, https://github.com/r-lib/brio",
+        "BugReports": "https://github.com/r-lib/brio/issues",
+        "Depends": "R (>= 3.6)",
+        "Suggests": "covr, testthat (>= 3.0.0)",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "Config/testthat/edition": "3",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.2.3",
+        "NeedsCompilation": "yes",
+        "Packaged": "2024-04-24 18:51:29 UTC; gaborcsardi",
+        "Author": "Jim Hester [aut] (<https://orcid.org/0000-0002-2739-7082>),\n  Gábor Csárdi [aut, cre],\n  Posit Software, PBC [cph, fnd]",
+        "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
+        "Repository": "RSPM",
+        "Date/Publication": "2024-04-24 19:20:07 UTC",
+        "Built": "R 4.6.0; x86_64-w64-mingw32; 2026-04-23 22:38:03 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemoteRef": "brio",
+        "RemotePkgRef": "brio",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.1.5"
+      }
+    },
     "broom": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -851,6 +886,42 @@
         "RemoteSha": "1.2.1"
       }
     },
+    "coro": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "coro",
+        "Title": "'Coroutines' for R",
+        "Version": "1.1.0",
+        "Authors@R": "c(\n    person(\"Lionel\", \"Henry\", , \"lionel@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"))\n  )",
+        "Description": "Provides 'coroutines' for R, a family of functions that can\n    be suspended and resumed later on. This includes 'async' functions\n    (which await) and generators (which yield). 'Async' functions are\n    based on the concurrency framework of the 'promises' package.\n    Generators are based on a dependency free iteration protocol defined\n    in 'coro' and are compatible with iterators from the 'reticulate'\n    package.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://github.com/r-lib/coro, https://coro.r-lib.org/",
+        "BugReports": "https://github.com/r-lib/coro/issues",
+        "Depends": "R (>= 3.5.0)",
+        "Imports": "rlang (>= 0.4.12)",
+        "Suggests": "knitr, later (>= 1.1.0), magrittr (>= 2.0.0), promises,\nreticulate, rmarkdown, testthat (>= 3.0.0)",
+        "VignetteBuilder": "knitr",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "Config/testthat/edition": "3",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.3.2",
+        "NeedsCompilation": "no",
+        "Packaged": "2024-11-05 09:54:43 UTC; lionel",
+        "Author": "Lionel Henry [aut, cre],\n  Posit Software, PBC [cph, fnd]",
+        "Maintainer": "Lionel Henry <lionel@posit.co>",
+        "Repository": "RSPM",
+        "Date/Publication": "2024-11-05 10:30:09 UTC",
+        "Built": "R 4.6.0; ; 2026-04-23 22:50:35 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "coro",
+        "RemotePkgRef": "coro",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.1.0"
+      }
+    },
     "cpp11": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -1067,6 +1138,80 @@
         "RemoteSha": "2.6.0"
       }
     },
+    "desc": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "desc",
+        "Title": "Manipulate DESCRIPTION Files",
+        "Version": "1.4.3",
+        "Authors@R": "c(\n    person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Kirill\", \"Müller\", role = \"aut\"),\n    person(\"Jim\", \"Hester\", , \"james.f.hester@gmail.com\", role = \"aut\"),\n    person(\"Maëlle\", \"Salmon\", role = \"ctb\",\n           comment = c(ORCID = \"0000-0002-2815-0399\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"))\n  )",
+        "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
+        "Description": "Tools to read, write, create, and manipulate DESCRIPTION\n    files.  It is intended for packages that create or manipulate other\n    packages.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://desc.r-lib.org/, https://github.com/r-lib/desc",
+        "BugReports": "https://github.com/r-lib/desc/issues",
+        "Depends": "R (>= 3.4)",
+        "Imports": "cli, R6, utils",
+        "Suggests": "callr, covr, gh, spelling, testthat, whoami, withr",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "Config/testthat/edition": "3",
+        "Encoding": "UTF-8",
+        "Language": "en-US",
+        "RoxygenNote": "7.2.3",
+        "Collate": "'assertions.R' 'authors-at-r.R' 'built.R' 'classes.R'\n'collate.R' 'constants.R' 'deps.R' 'desc-package.R'\n'description.R' 'encoding.R' 'find-package-root.R' 'latex.R'\n'non-oo-api.R' 'package-archives.R' 'read.R' 'remotes.R'\n'str.R' 'syntax_checks.R' 'urls.R' 'utils.R' 'validate.R'\n'version.R'",
+        "NeedsCompilation": "no",
+        "Packaged": "2023-12-10 11:07:50 UTC; gaborcsardi",
+        "Author": "Gábor Csárdi [aut, cre],\n  Kirill Müller [aut],\n  Jim Hester [aut],\n  Maëlle Salmon [ctb] (<https://orcid.org/0000-0002-2815-0399>),\n  Posit Software, PBC [cph, fnd]",
+        "Repository": "RSPM",
+        "Date/Publication": "2023-12-10 11:40:08 UTC",
+        "Built": "R 4.6.0; ; 2026-04-23 22:46:42 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "desc",
+        "RemotePkgRef": "desc",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.4.3"
+      }
+    },
+    "diffobj": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "diffobj",
+        "Type": "Package",
+        "Title": "Diffs for R Objects",
+        "Description": "Generate a colorized diff of two R objects for an intuitive\n    visualization of their differences.",
+        "Version": "0.3.10",
+        "Authors@R": "c(\n    person(\n    \"Brodie\", \"Gaslam\", email=\"brodie.gaslam@yahoo.com\",\n    role=c(\"aut\", \"cre\")),\n    person(\n    \"Michael B.\", \"Allen\", email=\"ioplex@gmail.com\",\n    role=c(\"ctb\", \"cph\"),\n    comment=\"Original C implementation of Myers Diff Algorithm\"))",
+        "Depends": "R (>= 4.1.0)",
+        "License": "GPL-2 | GPL-3",
+        "URL": "https://github.com/brodieG/diffobj",
+        "BugReports": "https://github.com/brodieG/diffobj/issues",
+        "VignetteBuilder": "knitr",
+        "Encoding": "UTF-8",
+        "Suggests": "knitr, rmarkdown",
+        "Collate": "'capt.R' 'options.R' 'pager.R' 'check.R' 'finalizer.R'\n'misc.R' 'html.R' 'styles.R' 's4.R' 'core.R' 'diff.R' 'get.R'\n'guides.R' 'hunks.R' 'layout.R' 'myerssimple.R' 'rdiff.R'\n'rds.R' 'set.R' 'subset.R' 'summmary.R' 'system.R' 'text.R'\n'tochar.R' 'trim.R' 'word.R'",
+        "Imports": "crayon (>= 1.3.2), tools, methods, utils, stats",
+        "Config/roxygen2/version": "8.0.0",
+        "NeedsCompilation": "yes",
+        "Packaged": "2026-11-09 17:19:48 UTC; brodie",
+        "Author": "Brodie Gaslam [aut, cre],\n  Michael B. Allen [ctb, cph] (Original C implementation of Myers Diff\n    Algorithm)",
+        "Maintainer": "Brodie Gaslam <brodie.gaslam@yahoo.com>",
+        "Repository": "RSPM",
+        "Date/Publication": "2026-11-10 08:50:08 UTC",
+        "Built": "R 4.6.0; x86_64-w64-mingw32; 2026-11-11 04:55:00 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemoteRef": "diffobj",
+        "RemotePkgRef": "diffobj",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "0.3.10"
+      }
+    },
     "digest": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -1176,6 +1321,46 @@
         "RemoteReposName": "P3M",
         "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.3.3"
+      }
+    },
+    "ellmer": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "ellmer",
+        "Title": "Chat with Large Language Models",
+        "Version": "0.5.2",
+        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\"),\n           comment = c(ORCID = \"0000-0003-4757-117X\")),\n    person(\"Joe\", \"Cheng\", role = \"aut\"),\n    person(\"Aaron\", \"Jacobs\", role = \"aut\"),\n    person(\"Garrick\", \"Aden-Buie\", , \"garrick@posit.co\", role = \"aut\",\n           comment = c(ORCID = \"0000-0002-7111-0077\")),\n    person(\"Barret\", \"Schloerke\", , \"barret@posit.co\", role = \"aut\",\n           comment = c(ORCID = \"0000-0001-9986-114X\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"),\n           comment = c(ROR = \"03wc8by49\"))\n  )",
+        "Description": "Chat with large language models from a range of providers\n    including 'Claude' <https://claude.ai>, 'OpenAI'\n    <https://chatgpt.com>, and more. Supports streaming, asynchronous\n    calls, tool calling, and structured data extraction.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://ellmer.tidyverse.org, https://github.com/tidyverse/ellmer",
+        "BugReports": "https://github.com/tidyverse/ellmer/issues",
+        "Depends": "R (>= 4.1)",
+        "Imports": "cli, coro (>= 1.1.0), glue, httr2 (>= 1.2.3), jsonlite, later\n(>= 1.4.0), lifecycle, promises (>= 1.5.0), R6, rlang (>=\n1.3.0), S7 (>= 0.2.0), tibble, vctrs",
+        "Suggests": "connectcreds, curl (>= 6.0.1), gargle, jose, knitr, magick,\nopenssl, otel (>= 0.2.0), otelsdk (>= 0.2.0), paws.common, png,\nrmarkdown, shiny, shinychat (>= 0.3.0), testthat (>= 3.0.0),\nvcr (>= 2.0.0), withr",
+        "VignetteBuilder": "knitr",
+        "Config/Needs/prices": "cli, dplyr, jsonlite, jsonvalidate, stringr,\ntidyr, usethis",
+        "Config/Needs/website": "tidyverse/tidytemplate, rmarkdown",
+        "Config/roxygen2/version": "8.1.0",
+        "Config/testthat/edition": "3",
+        "Config/testthat/parallel": "true",
+        "Config/testthat/start-first": "chat, provider*",
+        "Encoding": "UTF-8",
+        "Collate": "'utils-S7.R' 'types.R' 'ellmer-package.R' 'tools-def.R'\n'content.R' 'provider.R' 'as-json.R' 'batch-chat.R'\n'chat-structured.R' 'chat-tools-content.R' 'turns.R'\n'chat-tools.R' 'chat-utils.R' 'utils-coro.R' 'chat.R' 'files.R'\n'content-document.R' 'content-image.R' 'content-pdf.R'\n'content-replay.R' 'httr2.R' 'import-standalone-defer.R'\n'import-standalone-obj-type.R' 'import-standalone-purrr.R'\n'import-standalone-types-check.R' 'interpolate.R' 'live.R'\n'model.R' 'otel.R' 'parallel-chat.R' 'params.R' 'prices.R'\n'provider-any.R' 'provider-aws-api.R'\n'provider-openai-compatible.R' 'provider-openai.R'\n'provider-claude.R' 'provider-aws.R' 'provider-azure.R'\n'provider-claude-files.R' 'provider-claude-tools.R'\n'provider-google.R' 'provider-cloudflare.R'\n'provider-databricks.R' 'provider-deepseek.R'\n'provider-github.R' 'tools-built-in.R'\n'provider-google-interactions.R' 'provider-google-tools.R'\n'provider-google-upload.R' 'provider-groq.R'\n'provider-huggingface.R' 'provider-lmstudio.R'\n'provider-mistral.R' 'provider-ollama.R'\n'provider-openai-tools.R' 'provider-openrouter.R'\n'provider-perplexity.R' 'provider-portkey.R' 'provider-posit.R'\n'provider-snowflake.R' 'provider-vllm.R' 'rounds.R' 'schema.R'\n'stream-controller.R' 'tokens.R' 'tool-context.R'\n'tools-def-auto.R' 'utils-auth.R' 'utils-callbacks.R'\n'utils-cat.R' 'utils-merge.R' 'utils-prettytime.R' 'utils.R'\n'zzz.R'",
+        "NeedsCompilation": "no",
+        "Packaged": "2026-11-09 19:05:12 UTC; nic",
+        "Author": "Hadley Wickham [aut, cre] (ORCID:\n    <https://orcid.org/0000-0003-4757-117X>),\n  Joe Cheng [aut],\n  Aaron Jacobs [aut],\n  Garrick Aden-Buie [aut] (ORCID:\n    <https://orcid.org/0000-0002-7111-0077>),\n  Barret Schloerke [aut] (ORCID: <https://orcid.org/0000-0001-9986-114X>),\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
+        "Maintainer": "Hadley Wickham <hadley@posit.co>",
+        "Repository": "RSPM",
+        "Date/Publication": "2026-11-10 08:40:09 UTC",
+        "Built": "R 4.6.0; ; 2026-11-11 04:56:14 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "ellmer",
+        "RemotePkgRef": "ellmer",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "0.5.2"
       }
     },
     "evaluate": {
@@ -2633,6 +2818,42 @@
         "RemoteSha": "1.11.1"
       }
     },
+    "pkgbuild": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "pkgbuild",
+        "Title": "Find Tools Needed to Build R Packages",
+        "Version": "1.4.8",
+        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", role = \"aut\"),\n    person(\"Jim\", \"Hester\", role = \"aut\"),\n    person(\"Gábor\", \"Csárdi\", , \"csardi.gabor@gmail.com\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"),\n           comment = c(ROR = \"03wc8by49\"))\n  )",
+        "Description": "Provides functions used to build R packages. Locates\n    compilers needed to build R packages on various platforms and ensures\n    the PATH is configured appropriately so R can use them.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://github.com/r-lib/pkgbuild, https://pkgbuild.r-lib.org",
+        "BugReports": "https://github.com/r-lib/pkgbuild/issues",
+        "Depends": "R (>= 3.5)",
+        "Imports": "callr (>= 3.2.0), cli (>= 3.4.0), desc, processx, R6",
+        "Suggests": "covr, cpp11, knitr, Rcpp, rmarkdown, testthat (>= 3.2.0),\nwithr (>= 2.3.0)",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "Config/testthat/edition": "3",
+        "Config/usethis/last-upkeep": "2025-04-30",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.3.2",
+        "NeedsCompilation": "no",
+        "Packaged": "2025-05-26 10:36:48 UTC; gaborcsardi",
+        "Author": "Hadley Wickham [aut],\n  Jim Hester [aut],\n  Gábor Csárdi [aut, cre],\n  Posit Software, PBC [cph, fnd] (ROR: <https://ror.org/03wc8by49>)",
+        "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
+        "Repository": "RSPM",
+        "Date/Publication": "2025-05-26 14:10:06 UTC",
+        "Built": "R 4.6.0; ; 2026-04-23 23:07:15 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "pkgbuild",
+        "RemotePkgRef": "pkgbuild",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.4.8"
+      }
+    },
     "pkgconfig": {
       "Source": "CRAN",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -2662,6 +2883,43 @@
         "RemoteReposName": "P3M",
         "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "2.0.3"
+      }
+    },
+    "pkgload": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "pkgload",
+        "Title": "Simulate Package Installation and Attach",
+        "Version": "1.5.3",
+        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", role = \"aut\"),\n    person(\"Winston\", \"Chang\", role = \"aut\"),\n    person(\"Jim\", \"Hester\", role = \"aut\"),\n    person(\"Lionel\", \"Henry\", , \"lionel@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")),\n    person(\"R Core team\", role = \"ctb\",\n           comment = \"Some namespace and vignette code extracted from base R\")\n  )",
+        "Description": "Simulates the process of installing a package and then\n    attaching it. This is a key part of the 'devtools' package as it\n    allows you to rapidly iterate while developing a package.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://github.com/r-lib/pkgload, https://pkgload.r-lib.org",
+        "BugReports": "https://github.com/r-lib/pkgload/issues",
+        "Depends": "R (>= 3.4.0)",
+        "Imports": "cli (>= 3.3.0), desc, fs, glue, lifecycle, methods, pkgbuild,\nprocessx, rlang (>= 1.1.1), rprojroot, utils",
+        "Suggests": "bitops, jsonlite, mathjaxr, pak, Rcpp, remotes, rstudioapi,\ntestthat (>= 3.2.1.1), usethis, withr",
+        "Config/Needs/website": "tidyverse/tidytemplate, ggplot2",
+        "Config/testthat/edition": "3",
+        "Config/testthat/parallel": "TRUE",
+        "Config/testthat/start-first": "dll",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.3.2",
+        "NeedsCompilation": "no",
+        "Packaged": "2026-06-15 13:09:18 UTC; lionel",
+        "Author": "Hadley Wickham [aut],\n  Winston Chang [aut],\n  Jim Hester [aut],\n  Lionel Henry [aut, cre],\n  Posit Software, PBC [cph, fnd],\n  R Core team [ctb] (Some namespace and vignette code extracted from base\n    R)",
+        "Maintainer": "Lionel Henry <lionel@posit.co>",
+        "Repository": "RSPM",
+        "Date/Publication": "2026-06-15 15:00:11 UTC",
+        "Built": "R 4.6.0; ; 2026-06-16 05:38:59 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "pkgload",
+        "RemotePkgRef": "pkgload",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.5.3"
       }
     },
     "pool": {
@@ -2699,6 +2957,37 @@
         "RemoteReposName": "P3M",
         "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.0.5"
+      }
+    },
+    "praise": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "praise",
+        "Title": "Praise Users",
+        "Version": "1.0.0",
+        "Author": "Gabor Csardi, Sindre Sorhus",
+        "Maintainer": "Gabor Csardi <csardi.gabor@gmail.com>",
+        "Description": "Build friendly R packages that\n    praise their users if they have done something\n    good, or they just need it to feel better.",
+        "License": "MIT + file LICENSE",
+        "LazyData": "true",
+        "URL": "https://github.com/gaborcsardi/praise",
+        "BugReports": "https://github.com/gaborcsardi/praise/issues",
+        "Suggests": "testthat",
+        "Collate": "'adjective.R' 'adverb.R' 'exclamation.R' 'verb.R' 'rpackage.R'\n'package.R'",
+        "NeedsCompilation": "no",
+        "Packaged": "2015-08-11 02:01:43 UTC; gaborcsardi",
+        "Repository": "RSPM",
+        "Date/Publication": "2015-08-11 08:22:28",
+        "Encoding": "UTF-8",
+        "Built": "R 4.6.0; ; 2026-04-23 22:43:55 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "praise",
+        "RemotePkgRef": "praise",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "1.0.0"
       }
     },
     "prettyunits": {
@@ -3305,6 +3594,43 @@
         "RemoteSha": "2.32"
       }
     },
+    "rprojroot": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "rprojroot",
+        "Title": "Finding Files in Project Subdirectories",
+        "Version": "2.1.1",
+        "Authors@R": "\n    person(given = \"Kirill\",\n           family = \"M\\u00fcller\",\n           role = c(\"aut\", \"cre\"),\n           email = \"kirill@cynkra.com\",\n           comment = c(ORCID = \"0000-0002-1416-3412\"))",
+        "Description": "Robust, reliable and flexible paths to files below\n    a project root. The 'root' of a project is defined as a directory that\n    matches a certain criterion, e.g., it contains a certain regular file.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://rprojroot.r-lib.org/, https://github.com/r-lib/rprojroot",
+        "BugReports": "https://github.com/r-lib/rprojroot/issues",
+        "Depends": "R (>= 3.0.0)",
+        "Suggests": "covr, knitr, lifecycle, rlang, rmarkdown, testthat (>=\n3.2.0), withr",
+        "VignetteBuilder": "knitr",
+        "Config/testthat/edition": "3",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.3.2.9000",
+        "Config/autostyle/scope": "line_breaks",
+        "Config/autostyle/strict": "true",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "NeedsCompilation": "no",
+        "Packaged": "2025-08-26 15:22:42 UTC; kirill",
+        "Author": "Kirill Müller [aut, cre] (ORCID:\n    <https://orcid.org/0000-0002-1416-3412>)",
+        "Maintainer": "Kirill Müller <kirill@cynkra.com>",
+        "Repository": "RSPM",
+        "Date/Publication": "2025-08-26 16:20:02 UTC",
+        "Built": "R 4.6.0; ; 2026-04-23 22:45:06 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "rprojroot",
+        "RemotePkgRef": "rprojroot",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "2.1.1"
+      }
+    },
     "rstudioapi": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -3485,7 +3811,7 @@
     },
     "shiny": {
       "Source": "CRAN",
-      "Repository": "https://cloud.r-project.org",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
       "description": {
         "Type": "Package",
         "Package": "shiny",
@@ -3702,6 +4028,45 @@
         "RemoteReposName": "P3M",
         "RemotePkgPlatform": "x86_64-w64-mingw32",
         "RemoteSha": "1.3.5"
+      }
+    },
+    "testthat": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "testthat",
+        "Title": "Unit Testing for R",
+        "Version": "3.3.2",
+        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\")),\n    person(\"R Core team\", role = \"ctb\",\n           comment = \"Implementation of utils::recover()\")\n  )",
+        "Description": "Software testing is important, but, in part because it is\n    frustrating and boring, many of us avoid it. 'testthat' is a testing\n    framework for R that is easy to learn and use, and integrates with\n    your existing 'workflow'.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://testthat.r-lib.org, https://github.com/r-lib/testthat",
+        "BugReports": "https://github.com/r-lib/testthat/issues",
+        "Depends": "R (>= 4.1.0)",
+        "Imports": "brio (>= 1.1.5), callr (>= 3.7.6), cli (>= 3.6.5), desc (>=\n1.4.3), evaluate (>= 1.0.4), jsonlite (>= 2.0.0), lifecycle (>=\n1.0.4), magrittr (>= 2.0.3), methods, pkgload (>= 1.4.0),\npraise (>= 1.0.0), processx (>= 3.8.6), ps (>= 1.9.1), R6 (>=\n2.6.1), rlang (>= 1.1.6), utils, waldo (>= 0.6.2), withr (>=\n3.0.2)",
+        "Suggests": "covr, curl (>= 0.9.5), diffviewer (>= 0.1.0), digest (>=\n0.6.33), gh, knitr, otel, otelsdk, rmarkdown, rstudioapi, S7,\nshiny, usethis, vctrs (>= 0.1.0), xml2",
+        "VignetteBuilder": "knitr",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "Config/testthat/edition": "3",
+        "Config/testthat/parallel": "true",
+        "Config/testthat/start-first": "watcher, parallel*",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.3.3",
+        "NeedsCompilation": "yes",
+        "Packaged": "2026-01-09 17:49:32 UTC; hadleywickham",
+        "Author": "Hadley Wickham [aut, cre],\n  Posit Software, PBC [cph, fnd],\n  R Core team [ctb] (Implementation of utils::recover())",
+        "Maintainer": "Hadley Wickham <hadley@posit.co>",
+        "Repository": "RSPM",
+        "Date/Publication": "2026-01-11 09:10:02 UTC",
+        "Built": "R 4.6.0; x86_64-w64-mingw32; 2026-04-23 23:21:46 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemoteRef": "testthat",
+        "RemotePkgRef": "testthat",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "3.3.2"
       }
     },
     "textshaping": {
@@ -4227,6 +4592,41 @@
         "RemoteSha": "1.7.1"
       }
     },
+    "waldo": {
+      "Source": "P3M",
+      "Repository": "https://packagemanager.posit.co/cran/latest",
+      "description": {
+        "Package": "waldo",
+        "Title": "Find Differences Between R Objects",
+        "Version": "0.6.2",
+        "Authors@R": "c(\n    person(\"Hadley\", \"Wickham\", , \"hadley@posit.co\", role = c(\"aut\", \"cre\")),\n    person(\"Posit Software, PBC\", role = c(\"cph\", \"fnd\"))\n  )",
+        "Description": "Compare complex R objects and reveal the key differences.\n    Designed particularly for use in testing packages where being able to\n    quickly isolate key differences makes understanding test failures much\n    easier.",
+        "License": "MIT + file LICENSE",
+        "URL": "https://waldo.r-lib.org, https://github.com/r-lib/waldo",
+        "BugReports": "https://github.com/r-lib/waldo/issues",
+        "Depends": "R (>= 4.0)",
+        "Imports": "cli, diffobj (>= 0.3.4), glue, methods, rlang (>= 1.1.0)",
+        "Suggests": "bit64, R6, S7, testthat (>= 3.0.0), withr, xml2",
+        "Config/Needs/website": "tidyverse/tidytemplate",
+        "Config/testthat/edition": "3",
+        "Encoding": "UTF-8",
+        "RoxygenNote": "7.3.2",
+        "NeedsCompilation": "no",
+        "Packaged": "2025-07-11 13:27:03 UTC; hadleywickham",
+        "Author": "Hadley Wickham [aut, cre],\n  Posit Software, PBC [cph, fnd]",
+        "Maintainer": "Hadley Wickham <hadley@posit.co>",
+        "Repository": "RSPM",
+        "Date/Publication": "2025-07-11 15:20:02 UTC",
+        "Built": "R 4.6.0; ; 2026-04-23 22:53:42 UTC; windows",
+        "RemoteType": "standard",
+        "RemoteRef": "waldo",
+        "RemotePkgRef": "waldo",
+        "RemoteRepos": "https://packagemanager.posit.co/cran/latest",
+        "RemoteReposName": "P3M",
+        "RemotePkgPlatform": "x86_64-w64-mingw32",
+        "RemoteSha": "0.6.2"
+      }
+    },
     "watcher": {
       "Source": "P3M",
       "Repository": "https://packagemanager.posit.co/cran/latest",
@@ -4462,10 +4862,10 @@
       "checksum": "2f4c09590c5ec39d76b89d52f2e13a45"
     },
     ".Renviron": {
-      "checksum": "22966066d9613cf92e407866144ee0db"
+      "checksum": "7c92462b7db3300a2492635594f413d8"
     },
     ".Rprofile": {
-      "checksum": "e2971a1a6fd2125f3714fc1074d90358"
+      "checksum": "804cfa4dd2e431401adba77029bd2a7d"
     },
     ".vscode/settings.json": {
       "checksum": "9c902fbf96f638d0ebb32971cca47d3f"
@@ -4476,14 +4876,14 @@
     "a8c8ff29-b271-4126-814b-c24df3ca5cb5.pem": {
       "checksum": "b19c6a4652b02a51e2be6c2cdaec5220"
     },
-    "app.R": {
-      "checksum": "56165bf042b1381c8c2d4a058cf7bb3d"
+    "AGENTS.md": {
+      "checksum": "fdbf2f205676ac7a9fee7e6484f14c56"
     },
     "appunti.R": {
       "checksum": "e377a23be4bb7878db88b03b3ae5607d"
     },
     "ARCHITETTURA.md": {
-      "checksum": "6a3e90dcb44f4acf13782d466ef11282"
+      "checksum": "e23b6b644e1dc60ef812fcade1b4dab9"
     },
     "autorizza.R": {
       "checksum": "1b906d8f424c77a61730ed928a75a728"
@@ -4502,6 +4902,9 @@
     },
     "docs/tasker-setup.md": {
       "checksum": "368b738e1f89fa624881a716bb852f24"
+    },
+    "global.R": {
+      "checksum": "e136f44d1d9fefb7e7959b02802e8be2"
     },
     "login.har": {
       "checksum": "2a944fba490b832b97ef840edec9c197"
@@ -4587,6 +4990,9 @@
     "R/aggiorna_db.R": {
       "checksum": "4bfe26569aca4f0d13045852a5324c7d"
     },
+    "R/alloggi.R": {
+      "checksum": "d72cb029b0201df7e730354e67a00d7e"
+    },
     "R/budget_extra.R": {
       "checksum": "f14ebfa4a7c616f89970ed48e6b82ecf"
     },
@@ -4595,6 +5001,9 @@
     },
     "R/budget_mensile.R": {
       "checksum": "c984d7ab6275adbdcd38a1a84dcb40b5"
+    },
+    "R/budgets_dati.R": {
+      "checksum": "226d6c8ed393185d94c0d6ba6dece6c8"
     },
     "R/budgets_storico.R": {
       "checksum": "a88b318cf5cc982dc01e050abce5c248"
@@ -4617,6 +5026,9 @@
     "R/eb_sessione.R": {
       "checksum": "ee166a38398b0fdcf6d2bf44562eed26"
     },
+    "R/formato.R": {
+      "checksum": "2ac4f6d6a25d94ec5e42b88ca245fb84"
+    },
     "R/grafico_mensile.R": {
       "checksum": "af2f2e7229911afc21661ef0c76979d3"
     },
@@ -4626,6 +5038,51 @@
     "R/guadagni_mese.R": {
       "checksum": "1b7e201698279baa7eb6030f75ac35aa"
     },
+    "R/in_loco.R": {
+      "checksum": "0524b4c983b1abe64a308dbc29a56213"
+    },
+    "R/michelin.R": {
+      "checksum": "c319bb459e2b36a1c5248eb18f5980de"
+    },
+    "R/mod_aeroporto.R": {
+      "checksum": "40e57c2a495869dcfccc4565fb1c65cc"
+    },
+    "R/mod_alloggio.R": {
+      "checksum": "72b80ac5ecfe8933f595198585623c2d"
+    },
+    "R/mod_budget.R": {
+      "checksum": "e7e6023044b9529c4626f6fdca454747"
+    },
+    "R/mod_dashboard.R": {
+      "checksum": "6f7feee541a7ed49ea42ab613a3afa59"
+    },
+    "R/mod_in_loco.R": {
+      "checksum": "ef5e187b55fb144a79ac9c430a24b569"
+    },
+    "R/mod_info.R": {
+      "checksum": "e7f057087cb7c77cf105e8134f504a9c"
+    },
+    "R/mod_movimenti.R": {
+      "checksum": "cee08471d23002f699a768b5ffe46f9a"
+    },
+    "R/mod_noleggio.R": {
+      "checksum": "0c9cf40e0f013a6c748a79559132a40e"
+    },
+    "R/mod_preventivo.R": {
+      "checksum": "3df9b05fcd3de6f51e045a77b6422df4"
+    },
+    "R/mod_viaggi.R": {
+      "checksum": "10ad973591fbbb1df13b37d20e25960a"
+    },
+    "R/mod_volo.R": {
+      "checksum": "98f9b6f92d359f4a016ce65e20365d49"
+    },
+    "R/noleggio.R": {
+      "checksum": "17e79b513fbe5d2bfd6318382f272e7c"
+    },
+    "R/preventivo_dati.R": {
+      "checksum": "a8d7378793ea9350dbec75522053a055"
+    },
     "R/rimborsi.R": {
       "checksum": "80954f63b97a32cd445dc05e0d20016d"
     },
@@ -4633,19 +5090,25 @@
       "checksum": "c85d51c4ac1ee7da1d07a6fe96a35e09"
     },
     "R/viaggi.R": {
-      "checksum": "6c69477447dac7e849c93560455b5d22"
+      "checksum": "75107afbc50d49e77e95419328363348"
     },
     "R/voli.R": {
       "checksum": "8155af440147a493ce6e83305d1d7e45"
+    },
+    "R/voli_ui.R": {
+      "checksum": "b2ca13e9b4f376de0f6ae7b12ac4fc83"
     },
     "README.md": {
       "checksum": "b20c197583218357ee34a577fbbcddbd"
     },
     "renv.lock": {
-      "checksum": "38f98e11b7fcb264275f0eefd795f920"
+      "checksum": "9135301c56160a0b0530530ba5ea69dc"
     },
     "run.R": {
       "checksum": "6fe76300f9451eb188cbf50aab906904"
+    },
+    "server.R": {
+      "checksum": "d06d2548103bd910308156b07db4b380"
     },
     "sql/add_budget_id.sql": {
       "checksum": "8907a8b48c3fc41f106305997e5245fd"
@@ -4694,6 +5157,24 @@
     },
     "sql/viaggi_spese.sql": {
       "checksum": "7998ad4dc5bc663267ec22bdb8d2aa9f"
+    },
+    "sql/viaggi_viaggiatori.sql": {
+      "checksum": "0f06896a7619b45545447fcf93fac938"
+    },
+    "tests/testthat.R": {
+      "checksum": "0e5b73162d4611d82a0f7b2b65d8a9f6"
+    },
+    "tests/testthat/helper-output.R": {
+      "checksum": "972ccbfb9d1f68b4249e60ceb9beceba"
+    },
+    "tests/testthat/setup.R": {
+      "checksum": "d3c436fa7450f467c5f60cfc5822f93f"
+    },
+    "tests/testthat/test-moduli.R": {
+      "checksum": "54e7231dc80e80503aff3fca157fdd12"
+    },
+    "ui.R": {
+      "checksum": "680ca9b290a2b55b0b1e3cdc178a6def"
     },
     "www.bbva.it.har": {
       "checksum": "34d67404074570ccfd998c2c341e296c"
