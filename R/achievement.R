@@ -14,9 +14,10 @@
 #' @return Tibble con `mese` (Date), `stato`, `giorni_sforati` (intero),
 #'   `extra_sforati` (intero) e `in_corso` (logico), dal mese piu' recente al piu' vecchio.
 achievement_mesi <- function(con, utente) {
-  primo <- movimenti_utente(con, utente) |>
-    summarise(m = min(data_movimento, na.rm = TRUE)) |>
-    pull(m) |>
+  primo <- suppressWarnings(min(
+    movimenti_cache(con, utente)$data_movimento,
+    na.rm = TRUE
+  )) |>
     as.Date()
   if (is.na(primo) || is.infinite(primo)) {
     return(tibble(
@@ -51,7 +52,9 @@ achievement_mesi <- function(con, utente) {
       ),
       extra_sforati = vapply(
         mese,
-        \(m) if (m %in% con_budget) extra_sforati(con, utente, m) else NA_integer_,
+        \(m) {
+          if (m %in% con_budget) extra_sforati(con, utente, m) else NA_integer_
+        },
         integer(1)
       ),
       stato = case_when(

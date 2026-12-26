@@ -76,7 +76,7 @@ sforamenti_giornalieri_calcola <- function(con, utente, mese = NULL) {
   n <- as.integer(a - da)
   oggi <- if (corrente) as.integer(today() - da) + 1L else n
 
-  spese <- movimenti_utente(con, utente) |>
+  spese <- movimenti_cache(con, utente) |>
     filter(
       data_movimento >= !!da,
       data_movimento < !!(if (corrente) today() + 1 else a),
@@ -86,7 +86,6 @@ sforamenti_giornalieri_calcola <- function(con, utente, mese = NULL) {
       is.na(viaggio_id)
     ) |>
     select(id, data_movimento, movimento, importo) |>
-    collect() |>
     anti_join(
       rimborsi_abbinati(con, utente, da, if (corrente) NULL else a),
       by = "id"

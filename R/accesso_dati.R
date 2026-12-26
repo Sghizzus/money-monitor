@@ -236,3 +236,32 @@ cache_svuota <- function(utente = NULL) {
   rm(list = chiavi, envir = cache_dati)
   invisible()
 }
+
+#' Movimenti dell'utente, caricati una sola volta e riusati
+#'
+#' Tutte le colonne che servono ai calcoli della Dashboard (saldo, stipendi,
+#' budget giornaliero, sforamenti, rimborsi), in cache per utente. Le funzioni
+#' filtrano poi in R invece di fare una query a testa.
+#'
+#' @return Tibble con un movimento per riga.
+movimenti_cache <- function(con, utente) {
+  cache_calcolo(
+    utente,
+    list("movimenti_cache"),
+    movimenti_utente(con, utente) |>
+      select(
+        id,
+        data_movimento,
+        booking_date,
+        value_date,
+        transaction_date,
+        importo,
+        movimento,
+        debtor_iban,
+        ignora,
+        budget_id,
+        viaggio_id
+      ) |>
+      collect()
+  )
+}

@@ -29,7 +29,7 @@ budget_giornaliero <- function(con, utente) {
   giorno_corrente <- as.integer(today() - da) + 1L # giorno 1-indexed nel periodo
 
   # Spese non assegnate ad alcun budget, dall'inizio del mese a ieri
-  spese <- movimenti_utente(con, utente) |>
+  spese <- movimenti_cache(con, utente) |>
     filter(
       data_movimento >= !!da,
       data_movimento < today(),
@@ -39,7 +39,6 @@ budget_giornaliero <- function(con, utente) {
       is.na(viaggio_id)
     ) |>
     select(id, data_movimento, importo) |>
-    collect() |>
     anti_join(rimborsi_abbinati(con, utente, da), by = "id") |>
     mutate(giorno = as.integer(data_movimento - da) + 1L) |>
     group_by(giorno) |>

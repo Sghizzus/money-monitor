@@ -40,16 +40,16 @@ stipendi_per_mese_calcola <- function(
   a,
   includi_ignorati = FALSE
 ) {
-  movimenti_utente(con, utente) |>
+  iban <- iban_stipendio(con, utente)
+  movimenti_cache(con, utente) |>
     filter(
-      debtor_iban == !!iban_stipendio(con, utente),
+      debtor_iban == !!iban,
       importo > 0,
       data_movimento >= !!da,
       data_movimento < !!a,
       includi_ignorati | !ignora
     ) |>
     select(data_movimento, importo) |>
-    collect() |>
     mutate(mese = as.Date(floor_date(data_movimento, "month"))) |>
     summarise(tot = sum(importo), .by = mese)
 }

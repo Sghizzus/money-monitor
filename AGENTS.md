@@ -60,7 +60,9 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   `stipendi_per_mese`, `sforamenti_giornalieri` (le versioni `*_calcola` fanno il lavoro). `server.R` la svuota a ogni
   `refresh`/`budgets_refresh`: ogni nuova scrittura sui dati deve incrementare uno dei due, altrimenti le viste restano
   vecchie fino alla scadenza. Motivo: con il DB remoto ogni query e' un round trip e lo stesso calcolo veniva rifatto
-  per mese e per vista (caricamento Dashboard ~40 query).
+  per mese e per vista (caricamento Dashboard ~40 query). `movimenti_cache()` carica una sola volta i movimenti
+  dell'utente (colonne dei calcoli della Dashboard) e saldo, stipendi, budget giornaliero, sforamenti, rimborsi, grafico
+  mensile e achievement filtrano in R: usarla al posto di `movimenti_utente()` per questi calcoli.
 - Test di isolamento: `tests/testthat/test-isolamento.R` (due utenti di prova in transazione con rollback).
 
 ## Struttura dell'app (4 schede, ciascuna un modulo Shiny)
@@ -202,3 +204,12 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - `dbGetQuery` sul pool dentro un output blocca `testServer`: i test usano una connessione
   singola (`poolCheckout`). `output$x <- reactive(...)` (es. `ha_viaggi`) non e' gestito da
   `testServer`. shinytest2 non ha dato risultati affidabili.
+
+## Possibili sviluppi (non decisi)
+- RLS: attiva su tutte le tabelle di `public` (`sql/rls_tabelle_mancanti.sql`), senza policy. L'app si collega come
+  `postgres` (BYPASSRLS), quindi la RLS blocca solo l'API Supabase (`anon`/`authenticated`); l'isolamento tra utenti
+  resta nei filtri `utente_id` del codice. Da aggiungere RLS alle nuove tabelle di `public`.
+- Idea valutata e per ora scartata (valore aggiunto limitato): ruolo applicativo `app_money` senza BYPASSRLS, policy basate
+  su `current_setting('app.utente_id')` e wrapper che apre una transazione con `SET LOCAL app.utente_id` a ogni richiesta
+  (il job resterebbe su `postgres`). Protegge da filtri dimenticati, non da chi ottiene la password del ruolo.
+  Alternativa piu' forte, solo con un pubblico ampio: autenticazione per utente sul database (Supabase Auth con Azure come provider).

@@ -13,15 +13,20 @@
 #' @return Tibble con `id`, `data_movimento`, `importo` delle uscite e delle
 #'   entrate abbinate (entrambi i lati della coppia).
 rimborsi_abbinati <- function(con, utente, da, a = NULL, giorni_max = 7L) {
-  movs <- movimenti_utente(con, utente) |>
-    filter(data_movimento >= !!da, !ignora, is.na(budget_id), is.na(viaggio_id)) |>
+  movs <- movimenti_cache(con, utente) |>
+    filter(
+      data_movimento >= !!da,
+      !ignora,
+      is.na(budget_id),
+      is.na(viaggio_id)
+    ) |>
     select(id, data_movimento, importo)
   movs <- if (is.null(a)) {
     filter(movs, data_movimento <= today())
   } else {
     filter(movs, data_movimento < !!a)
   }
-  movs <- collect(movs) |> arrange(data_movimento, id)
+  movs <- arrange(movs, data_movimento, id)
 
   abbinati <- list()
   for (imp in unique(abs(movs$importo))) {

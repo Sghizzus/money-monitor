@@ -14,10 +14,9 @@
 netto_mensile <- function(con, utente, mesi = 12) {
   da <- as.Date(floor_date(today() %m-% months(mesi - 1), "month"))
 
-  movimenti_utente(con, utente) |>
+  movimenti_cache(con, utente) |>
     filter(!ignora, data_movimento >= !!da) |>
     select(data_movimento, importo) |>
-    collect() |>
     mutate(mese = as.Date(floor_date(data_movimento, "month"))) |>
     summarise(netto = sum(importo), .by = mese) |>
     arrange(mese)
