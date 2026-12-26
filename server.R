@@ -5,7 +5,11 @@ function(input, output, session) {
 
   base_url <- auth_app_url()
   vai <- function(errore = NULL) {
-    url <- if (is.null(errore)) base_url else paste0(base_url, "?errore=", errore)
+    url <- if (is.null(errore)) {
+      base_url
+    } else {
+      paste0(base_url, "?errore=", errore)
+    }
     session$sendCustomMessage("vai", url)
   }
 
@@ -29,8 +33,12 @@ function(input, output, session) {
       con <- db_connect()
       onStop(function() poolClose(con))
 
+      claims <- NULL
       utente <- tryCatch(
-        utente_da_claims(con, auth_claims(query$code)),
+        {
+          claims <- auth_claims(query$code)
+          utente_da_claims(con, claims)
+        },
         error = function(e) {
           log4r::error(logger_db, paste("Login fallito:", conditionMessage(e)))
           "errore"
@@ -53,6 +61,12 @@ function(input, output, session) {
         return()
       }
 
+      # Ricorda l'account per preselezionarlo al prossimo accesso
+      hint <- auth_hint_da_claims(claims)
+      if (!is.null(hint)) {
+        session$sendCustomMessage("salva_account", hint)
+      }
+
       u <- utente$id
       refresh <- reactiveVal(0)
       budgets_refresh <- reactiveVal(0)
@@ -67,7 +81,8 @@ function(input, output, session) {
           con,
           "SELECT 1 FROM conti_utenti WHERE utente_id = $1 LIMIT 1",
           params = list(u)
-        )) == 0
+        )) ==
+          0
       ) {
         showNotification(
           "Nessun conto bancario collegato: le schede restano vuote finche' non colleghi un conto.",
@@ -77,7 +92,13 @@ function(input, output, session) {
       }
 
       budget <- budgets_reattivi(con, u, refresh, budgets_refresh)
-      dashboard <- dashboard_server("dashboard", con, u, refresh, budget$budgets_data)
+      dashboard <- dashboard_server(
+        "dashboard",
+        con,
+        u,
+        refresh,
+        budget$budgets_data
+      )
       budget_server(
         "budget",
         con,

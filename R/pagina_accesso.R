@@ -1,6 +1,6 @@
 # Pagina di benvenuto con il pulsante "Accedi con Microsoft" (non redirige in
 # automatico, per non cadere in loop).
-pagina_accesso <- function(tema, js, query = list()) {
+pagina_accesso <- function(tema, js, query = list(), hint = NULL) {
   messaggio <- NULL
   if (!is.null(query$errore) || !is.null(query$error)) {
     testo <- switch(
@@ -12,12 +12,15 @@ pagina_accesso <- function(tema, js, query = list()) {
   }
 
   contenuto <- if (auth_configurato()) {
-    tags$a(
+    tagList(tags$a(
       class = "btn btn-primary btn-lg",
-      href = auth_uri(),
+      href = auth_uri(hint),
       bsicons::bs_icon("microsoft"),
       " Accedi con Microsoft"
-    )
+    ), if (!is.null(hint)) div(
+      class = "mt-3 small",
+      tags$a(href = auth_uri(scegli = TRUE), "Usa un altro account")
+    ))
   } else {
     div(class = "alert alert-danger", "Accesso non configurato.")
   }

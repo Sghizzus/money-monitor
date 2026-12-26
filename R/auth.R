@@ -65,13 +65,16 @@ auth_state_valido <- function(
   eta >= 0 && eta <= AUTH_STATE_SCADENZA
 }
 
-auth_uri <- function() {
+# `hint`: account da preselezionare; `scegli`: forza la scelta dell account.
+auth_uri <- function(hint = NULL, scegli = FALSE) {
   AzureAuth::build_authorization_uri(
     resource = AUTH_SCOPE,
     tenant = auth_tenant(),
     app = Sys.getenv("AZURE_APP_ID"),
     redirect_uri = auth_app_url(),
     state = auth_state(),
+    login_hint = if (!scegli && !is.null(hint)) hint,
+    prompt = if (scegli) "select_account",
     version = 2
   )
 }
@@ -131,4 +134,24 @@ utente_da_claims <- function(con, claims, max_nuovi_ora = AUTH_MAX_NUOVI_ORA) {
     params = list(tid, sub, nome, email)
   )
   list(id = r$id, stato = r$stato, nuovo = nuovo)
+}
+
+AUTH_COOKIE <- "mm_account"
+
+# Account dell'ultimo accesso, dal cookie della richiesta (NULL se assente o
+# non valido: il valore finisce in un URL, quindi si accetta solo un'email).
+auth_hint_cookie <- function(request) {
+  c <- request$HTTP_COOKIE %||% ""
+  m <- regmatches(c, regexpr(paste0(AUTH_COOKIE, "=[^;]*"), c))
+  if (length(m) == 0) {
+    return(NULL)
+  }
+  v <- utils::URLdecode(sub(paste0("^", AUTH_COOKIE, "="), "", m))
+  if (grepl("^[A-Za-z0-9._%+@-]{3,254}$", v) && grepl("@", v, fixed = TRUE)) v
+}
+
+# Valore da salvare nel cookie per le claim dell'utente (NULL se non c'e').
+auth_hint_da_claims <- function(claims) {
+  v <- claims$preferred_username %||% claims$email %||% ""
+  if (nzchar(v) && grepl("@", v, fixed = TRUE)) v
 }

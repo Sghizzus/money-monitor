@@ -6,13 +6,16 @@ function(request) {
   js <- tags$script(HTML(
     "Shiny.addCustomMessageHandler('vai', function(u) { window.location.replace(u); });
      Shiny.addCustomMessageHandler('pulisci_url', function(u) {
-       window.history.replaceState({}, '', u); });"
+       window.history.replaceState({}, '', u); });
+     Shiny.addCustomMessageHandler('salva_account', function(v) {
+       document.cookie = 'mm_account=' + encodeURIComponent(v) +
+         '; max-age=31536000; path=/; SameSite=Lax; Secure'; });"
   ))
 
   query <- parseQueryString(request$QUERY_STRING %||% "")
 
   if (is.null(query$code)) {
-    return(pagina_accesso(tema, js, query))
+    return(pagina_accesso(tema, js, query, auth_hint_cookie(request)))
   }
 
   page_navbar(
