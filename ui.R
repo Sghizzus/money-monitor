@@ -15,7 +15,22 @@ function(request) {
   query <- parseQueryString(request$QUERY_STRING %||% "")
 
   if (is.null(query$code)) {
-    return(pagina_accesso(tema, js, query, auth_hint_cookie(request)))
+    hint <- auth_hint_cookie(request)
+    # Con un account gia' usato si va diretti a Microsoft (redirect lato server,
+    # senza mostrare la pagina). Niente redirect dopo errore o uscita, per non
+    # finire in un loop e per poter cambiare account.
+    ferma <- !is.null(query$errore) ||
+      !is.null(query$error) ||
+      !is.null(query$esci)
+    if (!is.null(hint) && !ferma && auth_configurato()) {
+      return(shiny::httpResponse(
+        status = 302L,
+        content_type = "text/plain",
+        content = "",
+        headers = list(Location = auth_uri(hint))
+      ))
+    }
+    return(pagina_accesso(tema, js, query, hint))
   }
 
   page_navbar(

@@ -4,16 +4,19 @@ function(input, output, session) {
   thematic_shiny()
 
   base_url <- auth_app_url()
-  vai <- function(errore = NULL) {
-    url <- if (is.null(errore)) {
-      base_url
-    } else {
+  # `esci` e `errore` portano alla pagina di accesso senza login automatico
+  vai <- function(errore = NULL, esci = FALSE) {
+    url <- if (!is.null(errore)) {
       paste0(base_url, "?errore=", errore)
+    } else if (esci) {
+      paste0(base_url, "?esci=1")
+    } else {
+      base_url
     }
     session$sendCustomMessage("vai", url)
   }
 
-  observeEvent(input$esci, vai())
+  observeEvent(input$esci, vai(esci = TRUE))
 
   observeEvent(
     session$clientData$url_search,
@@ -57,7 +60,7 @@ function(input, output, session) {
           footer = actionButton("esci_modale", "Esci"),
           easyClose = FALSE
         ))
-        observeEvent(input$esci_modale, vai())
+        observeEvent(input$esci_modale, vai(esci = TRUE))
         return()
       }
 

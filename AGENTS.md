@@ -28,7 +28,9 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   (1 anno, `SameSite=Lax`, `Secure`, scritto da JS con il messaggio `salva_account`). `ui.R` lo legge da `request$HTTP_COOKIE`
   (`auth_hint_cookie()`, accetta solo email valide) e la pagina di accesso lo passa come `login_hint` (`auth_uri(hint)`),
   cosi' Microsoft salta la scelta dell'account. Il link "Usa un altro account" usa `auth_uri(scegli = TRUE)` (`prompt=select_account`,
-  senza hint). Il login resta un clic sul pulsante (niente redirect automatico).
+  senza hint). Con il cookie valido `ui.R` risponde con un 302 diretto a Microsoft (login automatico, nessuna pagina intermedia);
+  niente redirect se l'URL ha `errore`, `error` o `esci` (anti-loop, e per poter cambiare account): "Esci" e gli errori
+  portano a `?esci=1` / `?errore=...`, che mostrano la pagina di accesso con il pulsante.
 - Tabella `utenti` (identita' = `tid` + `sub`; stato attivo/sospeso, `onboarding` non usato per ora). Registrazione
   aperta con limite di 5 nuovi account all'ora; i nuovi utenti sono attivi subito e, senza conti, vedono schede vuote.
 - Piano completo (fase 3: onboarding con collegamento bancario dall'app, job multi-sessione, chiavi API proprie
