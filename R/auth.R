@@ -72,7 +72,6 @@ auth_uri <- function() {
     app = Sys.getenv("AZURE_APP_ID"),
     redirect_uri = auth_app_url(),
     state = auth_state(),
-    prompt = "select_account",
     version = 2
   )
 }

@@ -15,4 +15,3 @@ renv/*
 *.har
 appunti.R
 logs/
-__pycache__/
