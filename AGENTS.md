@@ -24,6 +24,11 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
 - `ui.R` e' `function(request)`: senza `?code` pagina di accesso, con `?code` la navbar. `server.R`
   verifica lo `state` firmato (HMAC, prefisso `ms:`, scade in 10 min), identifica l'utente e avvia i moduli
   solo se lo stato non e' `sospeso`; altrimenti rimanda all'accesso o mostra "Account sospeso".
+- Ultimo account: dopo un login riuscito `server.R` salva l'email (`preferred_username`/`email`) nel cookie `mm_account`
+  (1 anno, `SameSite=Lax`, `Secure`, scritto da JS con il messaggio `salva_account`). `ui.R` lo legge da `request$HTTP_COOKIE`
+  (`auth_hint_cookie()`, accetta solo email valide) e la pagina di accesso lo passa come `login_hint` (`auth_uri(hint)`),
+  cosi' Microsoft salta la scelta dell'account. Il link "Usa un altro account" usa `auth_uri(scegli = TRUE)` (`prompt=select_account`,
+  senza hint). Il login resta un clic sul pulsante (niente redirect automatico).
 - Tabella `utenti` (identita' = `tid` + `sub`; stato attivo/sospeso, `onboarding` non usato per ora). Registrazione
   aperta con limite di 5 nuovi account all'ora; i nuovi utenti sono attivi subito e, senza conti, vedono schede vuote.
 - Piano completo (fase 3: onboarding con collegamento bancario dall'app, job multi-sessione, chiavi API proprie
