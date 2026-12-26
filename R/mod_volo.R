@@ -109,8 +109,22 @@ volo_server <- function(id, con, refresh, viaggio_sel) {
       ritorni_voli(NULL)
     }
 
-    # Cambiando viaggio la ricerca precedente non vale piu'
-    observeEvent(viaggio_sel()$id, azzera_ricerca_voli(), ignoreInit = TRUE)
+    # Cambiando viaggio o numero di viaggiatori la ricerca precedente non vale
+    # piu'. viaggio_sel() e' un reactive e invalida a ogni refresh anche se il
+    # viaggio e' lo stesso (compreso quello che la ricerca stessa incrementa):
+    # si azzera solo se id o viaggiatori cambiano davvero.
+    visto <- NULL
+    observeEvent(viaggio_sel(), {
+      v <- viaggio_sel()
+      if (is.null(v)) {
+        return()
+      }
+      ora <- c(as.character(v$id), as.character(v$viaggiatori))
+      if (!is.null(visto) && !identical(visto, ora)) {
+        azzera_ricerca_voli()
+      }
+      visto <<- ora
+    })
 
     preventivo_volo <- reactive({
       refresh()
@@ -123,7 +137,6 @@ volo_server <- function(id, con, refresh, viaggio_sel) {
         params = list(v$id)
       )
     })
-
 
     output$proposte <- renderUI({
       ris <- risultati_voli()
@@ -517,9 +530,6 @@ volo_server <- function(id, con, refresh, viaggio_sel) {
         salva_volo_preventivo(v, ris, andata, ritorno)
       )
     })
-
-    # Cambiando i viaggiatori la ricerca precedente non vale piu'
-    observeEvent(viaggio_sel()$viaggiatori, azzera_ricerca_voli(), ignoreInit = TRUE)
 
     list(preventivo = preventivo_volo, scelta_andata = scelta_andata)
   })
