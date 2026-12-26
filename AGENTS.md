@@ -56,6 +56,11 @@ Chiavi in `.Renviron` (`DB_PWD`, `SERPAPI_KEY`): mai stamparle.
   (`REGOLE_BUDGET_AUTO`) crea annotazioni per ogni titolare del conto (`assegna_budget_automatico()`, budget per nome).
   Un conto nuovo va inserito a mano in `conti` e `conti_utenti` finche' non c'e' l'onboarding (fase 3);
   `eb_session` resta con una sola riga (`id = 1`) e il job va ridistribuito su Azure per usare il nuovo codice.
+- Cache dei calcoli costosi (`cache_calcolo()` in `R/accesso_dati.R`, per utente, TTL 120 s): `saldo_giornaliero`,
+  `stipendi_per_mese`, `sforamenti_giornalieri` (le versioni `*_calcola` fanno il lavoro). `server.R` la svuota a ogni
+  `refresh`/`budgets_refresh`: ogni nuova scrittura sui dati deve incrementare uno dei due, altrimenti le viste restano
+  vecchie fino alla scadenza. Motivo: con il DB remoto ogni query e' un round trip e lo stesso calcolo veniva rifatto
+  per mese e per vista (caricamento Dashboard ~40 query).
 - Test di isolamento: `tests/testthat/test-isolamento.R` (due utenti di prova in transazione con rollback).
 
 ## Struttura dell'app (4 schede, ciascuna un modulo Shiny)

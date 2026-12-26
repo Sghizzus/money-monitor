@@ -71,6 +71,21 @@ function(input, output, session) {
       refresh <- reactiveVal(0)
       budgets_refresh <- reactiveVal(0)
 
+      # Quando i dati cambiano si svuota la cache dei calcoli (priorita' alta:
+      # prima che le viste si ricalcolino)
+      observeEvent(
+        refresh(),
+        cache_svuota(u),
+        ignoreInit = TRUE,
+        priority = 1000
+      )
+      observeEvent(
+        budgets_refresh(),
+        cache_svuota(u),
+        ignoreInit = TRUE,
+        priority = 1000
+      )
+
       # Garantisce lo snapshot storico del mese corrente (anche a cambio mese)
       sincronizza_budgets_storico(con, u)
 

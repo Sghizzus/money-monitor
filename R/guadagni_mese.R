@@ -26,6 +26,20 @@ periodo_attuale <- function(con) {
 #' @param includi_ignorati Se \code{TRUE}, include i record marcati come ignorati.
 #' @return Data frame con colonne `mese` (Date) e `tot` (numeric).
 stipendi_per_mese <- function(con, utente, da, a, includi_ignorati = FALSE) {
+  cache_calcolo(
+    utente,
+    list("stipendi_per_mese", da, a, includi_ignorati),
+    stipendi_per_mese_calcola(con, utente, da, a, includi_ignorati)
+  )
+}
+
+stipendi_per_mese_calcola <- function(
+  con,
+  utente,
+  da,
+  a,
+  includi_ignorati = FALSE
+) {
   movimenti_utente(con, utente) |>
     filter(
       debtor_iban == !!iban_stipendio(con, utente),

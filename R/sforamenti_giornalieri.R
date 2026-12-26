@@ -17,6 +17,14 @@
 #' @return Lista con `giorni` (una riga per giorno sforato: data, speso, soglia,
 #'   eccesso) e `movimenti` (movimenti responsabili: data, movimento, importo).
 sforamenti_giornalieri <- function(con, utente, mese = NULL) {
+  cache_calcolo(
+    utente,
+    list("sforamenti_giornalieri", mese %||% "corrente", today()),
+    sforamenti_giornalieri_calcola(con, utente, mese)
+  )
+}
+
+sforamenti_giornalieri_calcola <- function(con, utente, mese = NULL) {
   periodo <- periodo_attuale(con)
   corrente <- is.null(mese) || as.Date(mese) == as.Date(periodo$da)
 

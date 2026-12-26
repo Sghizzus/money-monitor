@@ -11,6 +11,26 @@ id_utente <- function(utente) {
   as.integer(utente)
 }
 
+# Nomi delle colonne per tabella/subquery, memorizzati per tutto il processo.
+# `tbl()` di dbplyr fa una query "sonda" (WHERE 0 = 1) a ogni chiamata per
+# scoprire le colonne: con il database remoto e' un round trip in piu' ogni
+# volta. Se lo schema cambia serve riavviare l'app.
+colonne_cache <- new.env()
+
+#' `tbl()` senza la query sonda ripetuta
+#'
+#' @param src Nome della tabella o `sql()` della subquery.
+#' @param chiave Nome stabile con cui memorizzare le colonne.
+tbl_rapida <- function(con, src, chiave) {
+  vars <- colonne_cache[[chiave]]
+  if (is.null(vars)) {
+    t <- tbl(con, src)
+    colonne_cache[[chiave]] <- colnames(t)
+    return(t)
+  }
+  tbl(con, src, vars = vars)
+}
+
 #' Query dei movimenti visibili a un utente
 #'
 #' Movimenti dei conti dell'utente con le sue annotazioni (`ignora`, `budget_id`,
@@ -40,33 +60,35 @@ sql_movimenti_utente <- function(utente) {
 
 #' Movimenti di un utente come tabella dbplyr
 movimenti_utente <- function(con, utente) {
-  tbl(con, sql(sql_movimenti_utente(utente)))
+  tbl_rapida(con, sql(sql_movimenti_utente(utente)), "movimenti_utente")
 }
 
 #' Saldi dei conti di un utente come tabella dbplyr
 saldi_utente <- function(con, utente) {
   u <- id_utente(utente)
-  tbl(
+  tbl_rapida(
     con,
     sql(sprintf(
       "SELECT s.account_uid, s.balance_type, s.amount, s.fetched_at
        FROM saldi s
        JOIN conti_utenti cu ON cu.account_uid = s.account_uid AND cu.utente_id = %d",
       u
-    ))
+    )),
+    "saldi_utente"
   )
 }
 
 #' Budget configurati di un utente come tabella dbplyr
 budgets_utente <- function(con, utente) {
   u <- id_utente(utente)
-  tbl(con, "budgets") |> filter(utente_id == !!u)
+  tbl_rapida(con, "budgets", "budgets") |> filter(utente_id == !!u)
 }
 
 #' Snapshot mensile dei budget di un utente come tabella dbplyr
 budgets_storico_utente <- function(con, utente) {
   u <- id_utente(utente)
-  tbl(con, "budgets_storico") |> filter(utente_id == !!u)
+  tbl_rapida(con, "budgets_storico", "budgets_storico") |>
+    filter(utente_id == !!u)
 }
 
 #' Imposta `ignora` su un movimento dell'utente
@@ -130,23 +152,41 @@ viaggio_di_utente <- function(con, utente, viaggio_id) {
 #' @return Stringa, oppure `default`.
 impostazione <- function(con, utente, chiave, default = NA_character_) {
   u <- id_utente(utente)
-  v <- dbGetQuery(
-    con,
-    "SELECT valore FROM impostazioni WHERE utente_id = $1 AND chiave = $2",
-    params = list(u, chiave)
-  )$valore
-  if (length(v) == 0) default else v
+  k <- paste(u, chiave, sep = "|")
+  ora <- as.numeric(Sys.time())
+  v <- impostazioni_cache[[k]]
+  if (is.null(v) || ora - v$ora > IMPOSTAZIONI_TTL) {
+    valore <- dbGetQuery(
+      con,
+      "SELECT valore FROM impostazioni WHERE utente_id = $1 AND chiave = $2",
+      params = list(u, chiave)
+    )$valore
+    v <- list(ora = ora, valore = valore)
+    assign(k, v, envir = impostazioni_cache)
+  }
+  if (length(v$valore) == 0) default else v$valore
 }
+
+# Cache a breve scadenza: le funzioni di calcolo rileggono la stessa
+# impostazione (es. l'IBAN dello stipendio) decine di volte per login.
+# `imposta()` la invalida; la scadenza copre scritture da altri processi.
+impostazioni_cache <- new.env()
+IMPOSTAZIONI_TTL <- 60 # secondi
 
 #' Salva un'impostazione dell'utente
 imposta <- function(con, utente, chiave, valore) {
   u <- id_utente(utente)
-  invisible(dbExecute(
+  n <- dbExecute(
     con,
     "INSERT INTO impostazioni (utente_id, chiave, valore) VALUES ($1, $2, $3)
      ON CONFLICT (utente_id, chiave) DO UPDATE SET valore = EXCLUDED.valore",
     params = list(u, chiave, as.character(valore))
+  )
+  suppressWarnings(rm(
+    list = paste(u, chiave, sep = "|"),
+    envir = impostazioni_cache
   ))
+  invisible(n)
 }
 
 #' IBAN da cui l'utente riceve lo stipendio
@@ -155,4 +195,44 @@ imposta <- function(con, utente, chiave, valore) {
 #' come stipendio.
 iban_stipendio <- function(con, utente) {
   impostazione(con, utente, "iban_stipendio", default = "")
+}
+
+# Cache dei calcoli costosi, per utente ----------------------------------------
+# Lo stesso calcolo (saldo giornaliero, stipendi, sforamenti per mese) serve a
+# piu' viste dello stesso caricamento: senza cache si rifanno le stesse query
+# decine di volte, e con il database remoto ogni query e' un round trip.
+# Le voci scadono dopo `CACHE_TTL` secondi (il job aggiorna il database in
+# background) e si svuotano quando i dati cambiano (`cache_svuota()`, chiamata
+# da server.R a ogni `refresh`/`budgets_refresh`).
+CACHE_TTL <- 120
+cache_dati <- new.env()
+
+#' Valuta `expr` una sola volta per (utente, chiave) finche' la voce e' valida
+#'
+#' @param utente Id dell'utente: la cache non mescola mai utenti diversi.
+#' @param chiave Lista (o valore) che identifica il calcolo e i suoi argomenti.
+#' @param expr Calcolo da memorizzare (valutato solo se manca in cache).
+cache_calcolo <- function(utente, chiave, expr) {
+  k <- paste0(
+    id_utente(utente),
+    ":",
+    paste(unlist(lapply(chiave, as.character)), collapse = "|")
+  )
+  voce <- cache_dati[[k]]
+  if (!is.null(voce) && difftime(Sys.time(), voce$ora, units = "secs") < CACHE_TTL) {
+    return(voce$valore)
+  }
+  valore <- expr
+  cache_dati[[k]] <- list(ora = Sys.time(), valore = valore)
+  valore
+}
+
+#' Svuota la cache di un utente (o di tutti se `utente` e' NULL)
+cache_svuota <- function(utente = NULL) {
+  chiavi <- ls(cache_dati)
+  if (!is.null(utente)) {
+    chiavi <- chiavi[startsWith(chiavi, paste0(id_utente(utente), ":"))]
+  }
+  rm(list = chiavi, envir = cache_dati)
+  invisible()
 }

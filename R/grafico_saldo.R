@@ -22,6 +22,14 @@
 #' @return Un data frame con colonne `data` (Date) e `saldo` (numeric), una
 #'   riga per giorno.
 saldo_giornaliero <- function(con, utente, mesi = 12) {
+  cache_calcolo(
+    utente,
+    list("saldo_giornaliero", mesi, today()),
+    saldo_giornaliero_calcola(con, utente, mesi)
+  )
+}
+
+saldo_giornaliero_calcola <- function(con, utente, mesi = 12) {
   # Ultimo saldo contabile di ciascun conto
   ancora <- saldi_utente(con, utente) |>
     filter(balance_type == "CLBD") |>
@@ -37,7 +45,10 @@ saldo_giornaliero <- function(con, utente, mesi = 12) {
 
   # Movimento netto per giorno di contabilizzazione
   netto <- movimenti_utente(con, utente) |>
-    transmute(data = coalesce(booking_date, value_date, transaction_date), importo) |>
+    transmute(
+      data = coalesce(booking_date, value_date, transaction_date),
+      importo
+    ) |>
     filter(!is.na(data)) |>
     collect() |>
     summarise(netto = sum(importo), .by = data)
